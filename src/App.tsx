@@ -431,6 +431,7 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
               themeColor={themeColor}
               checklistPoints={checklistPoints}
               compact={isMultiRow}
+              multiCol={count >= 3}
             />
           );
         })}
@@ -447,7 +448,7 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
         )}
       </div>
 
-      {/* BANDEAU SPONSORS INTÉGRÉ AU FLUX (NE MASQUE JAMAIS LES CARTES) */}
+      {/* BANDEAU SPONSORS INTÉGRÉ AU FLUX */}
       {settings?.sponsors && settings.sponsors.length > 0 && (
         <div
           className="shrink-0 mt-2 w-full bg-zinc-950/95 backdrop-blur-xl border-t-2 border-zinc-800 py-1.5 md:py-2 rounded-xl shadow-[0_-6px_20px_rgba(0,0,0,0.7)] flex justify-center items-center pointer-events-none"
@@ -464,7 +465,7 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   );
 };
 
-const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, compact = false }) => {
+const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, compact = false, multiCol = false }) => {
   const countdown = useCountdown(schedule.preGridTime);
   const isUrgent = countdown.isUrgent;
   const hasAnomaly = (schedule.checklist || []).some((val, i) => checklistPoints[i]?.type === 'binary' && val === 'anomalie');
@@ -472,6 +473,7 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, compact
   const activeDrivers = [car.driverName, car.driverName2, car.driverName3].filter(Boolean);
   const driverNames = activeDrivers.join(' / ');
   const driverCount = activeDrivers.length;
+  const modelCatLabel = [car.model, car.category].filter(Boolean).join(' · ');
   
   const drivers = [
      { photo: car.driverPhoto, x: car.driverImgPosX, y: car.driverImgPosY, fit: car.driverImgFit },
@@ -510,29 +512,33 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, compact
 
       {/* BANDEAU HAUT CARTE */}
       <div className="shrink-0 flex bg-zinc-900 border-b border-zinc-800">
-        <div className={`${compact ? 'px-4 py-1.5' : 'px-5 py-2'} flex items-center justify-center transform -skew-x-12 -ml-2 border-r-4 border-black shadow-lg z-10`} style={{ backgroundColor: themeColor }}>
-          <span className={`${compact ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl'} font-black italic transform skew-x-12 text-white ml-2`}>#{car.carNumber}</span>
+        <div className={`${compact || multiCol ? 'px-3.5 py-1.5' : 'px-5 py-2'} flex items-center justify-center transform -skew-x-12 -ml-2 border-r-4 border-black shadow-lg z-10 shrink-0`} style={{ backgroundColor: themeColor }}>
+          <span className={`${compact || multiCol ? 'text-2xl xl:text-3xl' : 'text-3xl md:text-4xl'} font-black italic transform skew-x-12 text-white ml-2`}>#{car.carNumber}</span>
         </div>
-        <div className="flex-1 px-3 py-1.5 flex flex-col justify-center overflow-hidden">
-          <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-2 break-words ${
+        <div className="flex-1 min-w-0 px-3 py-1.5 flex flex-col justify-center">
+          <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-1 ${
             compact
-              ? (driverCount === 3 ? 'text-xs' : 'text-sm md:text-base')
+              ? 'text-xs xl:text-sm'
+              : multiCol
+              ? (driverCount === 3 ? 'text-xs' : 'text-sm xl:text-base')
               : (driverCount === 3 ? 'text-sm md:text-base' : driverCount === 2 ? 'text-base md:text-lg' : 'text-lg md:text-xl')
           }`}>
             {driverNames || 'PILOTES'}
           </span>
-          <div className="flex justify-between items-center mt-0.5 gap-2">
-            <span className={`${compact ? 'text-xs' : 'text-xs md:text-sm'} font-black italic uppercase tracking-widest truncate`} style={{ color: themeColor }}>{schedule.sessionName}</span>
-            {(car.model || car.category) && (
-              <span className={`${compact ? 'text-[11px]' : 'text-xs md:text-sm'} font-black italic uppercase tracking-widest text-zinc-400 truncate`}>
-                {[car.model, car.category].filter(Boolean).join(' - ')}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mt-0.5">
+            <span className={`${multiCol ? 'text-[11px] xl:text-xs' : 'text-xs md:text-sm'} font-black italic uppercase tracking-tight leading-none`} style={{ color: themeColor }}>
+              {schedule.sessionName}
+            </span>
+            {modelCatLabel && (
+              <span className={`${multiCol ? 'text-[10px] xl:text-xs' : 'text-xs md:text-sm'} font-black uppercase tracking-tight text-zinc-300 bg-zinc-800/90 px-1.5 py-0.5 rounded leading-none`}>
+                {modelCatLabel}
               </span>
             )}
           </div>
         </div>
       </div>
 
-      {/* ZONE PHOTOS ÉLASTIQUE (S'ADAPTE AUTOMATIQUEMENT À LA HAUTEUR DE L'ÉCRAN) */}
+      {/* ZONE PHOTOS ÉLASTIQUE */}
       <div className="flex-1 min-h-0 flex relative bg-black border-b border-zinc-800">
         <div className="w-1/2 h-full border-r-4 border-zinc-900 relative overflow-hidden bg-zinc-900">
            {car.carPhoto ? (
@@ -547,9 +553,9 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, compact
            <div
              className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-4 rounded-lg"
              style={{
-               width: compact ? '48px' : '60px',
-               height: compact ? '48px' : '60px',
-               fontSize: compact ? '22px' : '28px',
+               width: compact ? '46px' : multiCol ? '52px' : '60px',
+               height: compact ? '46px' : multiCol ? '52px' : '60px',
+               fontSize: compact ? '20px' : multiCol ? '24px' : '28px',
                borderColor: themeColor,
                fontStyle: 'normal'
              }}
@@ -573,28 +579,28 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, compact
       </div>
 
       {/* BLOC CHRONO, STATUT & JAUGE MÉCANICIEN */}
-      <div className={`shrink-0 ${compact ? 'p-2.5 md:p-3' : 'p-3.5 md:p-4'} bg-gradient-to-b from-zinc-900 to-zinc-950`}>
-        <div className="flex justify-between items-center gap-2">
+      <div className={`shrink-0 ${compact ? 'p-2.5 md:p-3' : 'p-3 md:p-3.5'} bg-gradient-to-b from-zinc-900 to-zinc-950`}>
+        <div className="flex items-center justify-between gap-2.5">
           <div className="flex flex-col min-w-0">
-            <span className={`text-zinc-500 ${compact ? 'text-[10px]' : 'text-xs'} font-bold uppercase tracking-widest mb-0.5`}>DÉPART PRÉ-GRILLE</span>
-            <div className={`${compact ? 'text-3xl md:text-4xl' : 'text-4xl md:text-5xl'} font-black font-mono tracking-tighter leading-none ${isUrgent ? 'text-red-500' : 'text-white'}`}>
+            <span className={`text-zinc-400 ${compact || multiCol ? 'text-[10px]' : 'text-xs'} font-bold uppercase tracking-wider mb-1`}>DÉPART PRÉ-GRILLE</span>
+            <div className={`${compact ? 'text-2xl xl:text-3xl' : multiCol ? 'text-2xl xl:text-3xl' : 'text-3xl md:text-4xl'} font-black font-mono tracking-tight leading-none bg-black/70 border border-zinc-800 px-2.5 py-1 rounded-lg whitespace-nowrap ${isUrgent ? 'text-red-500 border-red-700' : 'text-white'}`}>
               {countdown.str}
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5 shrink-0">
-            <div className={`${compact ? 'px-3 py-1.5 text-sm md:text-base' : 'px-4 py-2 text-base md:text-lg'} rounded-lg border-2 text-white font-black italic tracking-wider uppercase transform -skew-x-6 ${statusStyles[schedule.techStatus]}`}>
+            <div className={`${compact || multiCol ? 'px-2.5 py-1.5 text-xs xl:text-sm' : 'px-3.5 py-2 text-sm md:text-base'} rounded-lg border-2 text-white font-black italic tracking-wider uppercase whitespace-nowrap ${statusStyles[schedule.techStatus]}`}>
               {statusText[schedule.techStatus]}
             </div>
             {mode === 'meca' && hasUnreadObservation && (
-              <div className="bg-yellow-500 text-black font-black italic px-2.5 py-0.5 rounded-md shadow-[0_0_15px_rgba(234,179,8,0.9)] animate-pulse border-2 border-black flex items-center gap-1 text-xs uppercase">
-                <AlertTriangle size={14} /> INFOS TEAM
+              <div className="bg-yellow-500 text-black font-black italic px-2 py-0.5 rounded-md shadow-[0_0_15px_rgba(234,179,8,0.9)] animate-pulse border-2 border-black flex items-center gap-1 text-[10px] xl:text-xs uppercase whitespace-nowrap">
+                <AlertTriangle size={12} /> INFOS TEAM
               </div>
             )}
           </div>
         </div>
 
         {mode === 'meca' && (
-          <div className={`${compact ? 'mt-2 pt-2' : 'mt-3 pt-2.5'} border-t border-zinc-800/80`}>
+          <div className={`${compact ? 'mt-2 pt-2' : 'mt-2.5 pt-2'} border-t border-zinc-800/80`}>
             <div className="flex justify-between items-center mb-1 gap-2">
               <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5 truncate">
                 <Wrench size={13} className="shrink-0"/> 
@@ -2189,339 +2195,4 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
                               <option key={posIdx} value={posIdx}>#{posIdx + 1}</option>
                             ))}
                           </select>
-                          <input value={point.label} onChange={(e) => { const newChecklist = [...checklistPoints]; newChecklist[idx] = { ...newChecklist[idx], label: e.target.value }; updateSettings({ checklist: newChecklist }); }} className="flex-1 w-full bg-zinc-900 border border-zinc-700 p-2 rounded text-white text-sm focus:border-red-500 focus:outline-none" placeholder="Nom du contrôle" />
-                        </div>
-                        <div className="flex w-full md:w-auto gap-2 items-center">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => moveChecklistPointTo(idx, idx - 1)}
-                              className={`p-2 rounded border transition-colors ${idx === 0 ? 'bg-zinc-950 border-zinc-900 text-zinc-700 cursor-not-allowed' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-red-500'}`}
-                              title="Monter d'un cran"
-                            >
-                              <ArrowUp size={18} />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === checklistPoints.length - 1}
-                              onClick={() => moveChecklistPointTo(idx, idx + 1)}
-                              className={`p-2 rounded border transition-colors ${idx === checklistPoints.length - 1 ? 'bg-zinc-950 border-zinc-900 text-zinc-700 cursor-not-allowed' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-red-500'}`}
-                              title="Descendre d'un cran"
-                            >
-                              <ArrowDown size={18} />
-                            </button>
-                            <select value={point.type || 'binary'} onChange={(e) => { const newChecklist = [...checklistPoints]; newChecklist[idx] = { ...newChecklist[idx], type: e.target.value }; updateSettings({ checklist: newChecklist }); }} className="bg-zinc-900 border border-zinc-700 p-2 rounded text-white text-sm focus:border-red-500 focus:outline-none flex-1 md:w-48">
-                              <option value="binary">Conforme / Anomalie</option>
-                              <option value="text">Champ Libre (Texte)</option>
-                            </select>
-                            <button onClick={() => { const newChecklist = checklistPoints.filter((_, i) => i !== idx); updateSettings({ checklist: newChecklist }); }} className="text-red-500 hover:text-red-400 p-2 bg-zinc-900 rounded border border-zinc-700" title="Supprimer"><Trash2 size={18}/></button>
-                        </div>
-                     </div>
-                  ))}
-                  <button onClick={() => { updateSettings({ checklist: [...checklistPoints, { label: 'Nouveau contrôle', type: 'binary' }] }); }} className="flex items-center gap-2 text-zinc-400 hover:text-white mt-2 font-bold text-sm bg-zinc-900 border border-zinc-800 px-4 py-3 rounded-lg w-full justify-center transition-colors">
-                     <Plus size={16}/> AJOUTER UN POINT DE CONTRÔLE
-                  </button>
-                </div>
-              </div>
-              
-              <div className="md:col-span-2 mt-2 border-t border-zinc-800 pt-6">
-                <label className="block text-sm font-bold text-red-500 mb-2">Champs Setup Perso (1 par ligne)</label>
-                <textarea className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none min-h-[100px] text-sm" defaultValue={customSetupFields.join('\n')} onBlur={e => updateSettings({ customSetupFields: e.target.value.split('\n').filter(line => line.trim() !== '') })} />
-              </div>
-
-              <div className="md:col-span-2 mt-2 border-t border-zinc-800 pt-6">
-                <label className="block text-sm font-bold text-red-500 mb-2">Noms Sessions (1 par ligne)</label>
-                <textarea className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none min-h-[100px] text-sm" defaultValue={sessionNames.join('\n')} onBlur={e => updateSettings({ sessionNames: e.target.value.split('\n').filter(line => line.trim() !== '') })} />
-              </div>
-
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {cropRequest && (
-        <ImageCropperModal
-          src={cropRequest.src}
-          onCrop={cropRequest.onCrop}
-          onCancel={() => setCropRequest(null)}
-        />
-      )}
-    </div>
-  );
-};
-
-const ManagerView = ({ cars, updateCar }) => {
-  const [selectedCarId, setSelectedCarId] = useState(null);
-  const [observation, setObservation] = useState('');
-  
-  const selectedCar = cars.find(c => c.id === selectedCarId);
-  const [localTargets, setLocalTargets] = useState({ coldFL: '', coldFR: '', coldRL: '', coldRR: '', hotFL: '', hotFR: '', hotRL: '', hotRR: '' });
-
-  const handleSelectCar = (car) => {
-    setSelectedCarId(car.id);
-    setObservation(car.managerObservation || '');
-    setLocalTargets(car.targetPressures || { coldFL: '', coldFR: '', coldRL: '', coldRR: '', hotFL: '', hotFR: '', hotRL: '', hotRR: '' });
-  };
-
-  const handleSaveObservation = () => {
-    updateCar(selectedCarId, {
-       managerObservation: observation,
-       managerObservationRead: false
-    });
-    setSelectedCarId(null);
-    setObservation('');
-  };
-
-  const handleSavePressures = () => {
-    updateCar(selectedCarId, {
-       targetPressures: localTargets
-    });
-    alert("Pressions cibles enregistrées !");
-  };
-
-  const handleClearObservation = () => {
-    updateCar(selectedCarId, {
-       managerObservation: '',
-       managerObservationRead: true
-    });
-    setSelectedCarId(null);
-    setObservation('');
-  };
-
-  if (selectedCar) {
-    return (
-      <div className="min-h-screen bg-zinc-950 text-white p-6 pb-24 max-w-3xl mx-auto relative z-10">
-         <div className="flex justify-between items-center mb-8 border-b border-zinc-800 pb-4">
-            <h1 className="text-3xl font-black italic text-blue-500 flex items-center gap-3">
-              <MessageSquare size={32} /> TEAM MANAGER
-            </h1>
-            <button onClick={() => setSelectedCarId(null)} className="px-4 py-2 bg-zinc-800 text-white rounded font-bold">Retour</button>
-         </div>
-         
-         <Card className="p-6 border-t-4 border-blue-500 mb-6">
-           <div className="flex items-center gap-4 mb-6">
-             <div className="text-3xl font-black text-white bg-blue-600 px-4 py-2 rounded transform -skew-x-12">#{selectedCar.carNumber}</div>
-             <div>
-               <div className="font-bold text-xl">{[selectedCar.driverName, selectedCar.driverName2, selectedCar.driverName3].filter(Boolean).join(' / ')}</div>
-               <div className="text-zinc-400">{selectedCar.model}</div>
-             </div>
-           </div>
-
-           <div className="mb-6">
-             <label className="block text-sm font-bold text-blue-400 mb-2 uppercase tracking-wider">Observations / Travaux à prévoir (Retour Pilote)</label>
-             <textarea 
-               className="w-full bg-black border border-zinc-700 rounded-lg p-4 text-white focus:border-blue-500 focus:outline-none min-h-[200px] text-lg"
-               placeholder="Ex: J'ai fait un bac à sable au virage 4..."
-               value={observation}
-               onChange={(e) => setObservation(e.target.value)}
-             />
-           </div>
-
-           <div className="flex gap-4 flex-wrap md:flex-nowrap">
-             <Button className="flex-1 py-4 bg-blue-600 hover:bg-blue-500 text-lg shadow-[0_0_20px_rgba(37,99,235,0.4)]" onClick={handleSaveObservation}>
-               ENVOYER L'ALERTE AUX MÉCANICIENS
-             </Button>
-             {selectedCar.managerObservation && (
-               <button onClick={handleClearObservation} className="w-full md:w-auto px-6 py-4 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg font-black italic tracking-wider transition-colors border border-zinc-700">
-                 EFFACER L'ALERTE
-               </button>
-             )}
-           </div>
-         </Card>
-
-         <Card className="p-6 border-t-4 border-orange-500">
-           <h2 className="text-xl font-bold text-orange-400 mb-4 uppercase tracking-wider">Cibles de Pressions (Pour le Mécanicien)</h2>
-           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-[10px] text-zinc-400 uppercase font-bold">Cible Froid AVG</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.coldFL} onChange={e=>setLocalTargets({...localTargets, coldFL: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-[10px] text-zinc-400 uppercase font-bold">Cible Froid AVD</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.coldFR} onChange={e=>setLocalTargets({...localTargets, coldFR: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-[10px] text-zinc-400 uppercase font-bold">Cible Froid ARG</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.coldRL} onChange={e=>setLocalTargets({...localTargets, coldRL: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-[10px] text-zinc-400 uppercase font-bold">Cible Froid ARD</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.coldRR} onChange={e=>setLocalTargets({...localTargets, coldRR: e.target.value})} />
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-orange-400 uppercase font-bold">Cible Chaud AVG</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.hotFL} onChange={e=>setLocalTargets({...localTargets, hotFL: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-[10px] text-orange-400 uppercase font-bold">Cible Chaud AVD</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.hotFR} onChange={e=>setLocalTargets({...localTargets, hotFR: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-[10px] text-orange-400 uppercase font-bold">Cible Chaud ARG</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.hotRL} onChange={e=>setLocalTargets({...localTargets, hotRL: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-[10px] text-orange-400 uppercase font-bold">Cible Chaud ARD</label>
-                <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2 text-white focus:outline-none" value={localTargets.hotRR} onChange={e=>setLocalTargets({...localTargets, hotRR: e.target.value})} />
-              </div>
-           </div>
-           <Button className="mt-4 w-full py-3 bg-orange-600 hover:bg-orange-500" onClick={handleSavePressures}>SAUVEGARDER LES CIBLES</Button>
-         </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-zinc-950 text-white p-6 pb-24 max-w-3xl mx-auto relative z-10">
-      <div className="flex items-center gap-3 mb-8 border-b border-zinc-800 pb-4">
-        <MessageSquare size={32} className="text-blue-500" />
-        <h1 className="text-3xl font-black italic text-blue-500">TEAM MANAGER</h1>
-      </div>
-      
-      <div className="grid grid-cols-1 gap-4">
-        {cars.map(car => (
-          <Card key={car.id} className="p-4 flex justify-between items-center cursor-pointer hover:border-blue-500 transition-colors" onClick={() => handleSelectCar(car)}>
-            <div className="flex items-center gap-4">
-              <div className="bg-zinc-800 text-white font-black italic text-2xl px-4 py-2 rounded transform -skew-x-12">#{car.carNumber}</div>
-              <div>
-                <div className="font-bold text-lg">{[car.driverName, car.driverName2, car.driverName3].filter(Boolean).join(' / ')}</div>
-                <div className="text-sm text-zinc-400">{car.model}</div>
-              </div>
-            </div>
-            {car.managerObservation && (
-              <div className={`px-3 py-1 rounded font-bold text-xs uppercase tracking-wider ${car.managerObservationRead ? 'bg-green-900/50 text-green-400 border border-green-800' : 'bg-yellow-500 text-black shadow-[0_0_10px_rgba(234,179,8,0.5)] animate-pulse'}`}>
-                {car.managerObservationRead ? 'Consigne Lue' : 'En attente'}
-              </div>
-            )}
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-// --- MAIN APP COMPONENT ---
-
-export default function App() {
-  const [user, setUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('tv'); 
-  const [cars, setCars] = useState([]);
-  const [schedules, setSchedules] = useState([]);
-  const [mechanics, setMechanics] = useState([]);
-  const [settings, setSettings] = useState({});
-  const [loading, setLoading] = useState(true);
-
-  const [authMechanic, setAuthMechanic] = useState(null);
-
-  const isKioskMode = typeof window !== 'undefined' && 
-    (new URLSearchParams(window.location.search).get('kiosk') === 'true' || localStorage.getItem('kiosk_mode') === 'true');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('kiosk') === 'true') {
-      localStorage.setItem('kiosk_mode', 'true');
-    }
-  }, []);
-
-  useEffect(() => {
-    const initAuth = async () => {
-      try {
-        const customToken = import.meta.env.VITE_INITIAL_AUTH_TOKEN;
-        if (customToken) {
-          const userCredential = await signInWithCustomToken(auth, customToken);
-          setUser(userCredential.user);
-        } else {
-          const userCredential = await signInAnonymously(auth);
-          setUser(userCredential.user);
-        }
-      } catch (error) {
-        console.error("Auth error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    initAuth();
-  }, []);
-
-  useEffect(() => {
-    if (!user || !db) return;
-
-    const carsRef = collection(db, 'artifacts', appId, 'public', 'data', 'cars');
-    const schedulesRef = collection(db, 'artifacts', appId, 'public', 'data', 'schedules');
-    const mechanicsRef = collection(db, 'artifacts', appId, 'public', 'data', 'mechanics');
-    const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
-
-    const unsubCars = onSnapshot(carsRef, (snap) => {
-      setCars(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, err => console.error(err));
-
-    const unsubSchedules = onSnapshot(schedulesRef, (snap) => {
-      setSchedules(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => {
-         const timeA = a.preGridTime ? new Date(a.preGridTime).getTime() : (a.trackTime ? new Date(a.trackTime).getTime() : (a.createdAt || 0));
-         const timeB = b.preGridTime ? new Date(b.preGridTime).getTime() : (b.trackTime ? new Date(b.trackTime).getTime() : (b.createdAt || 0));
-         return timeA - timeB;
-      }));
-    }, err => console.error(err));
-
-    const unsubMechanics = onSnapshot(mechanicsRef, (snap) => {
-      setMechanics(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, err => console.error(err));
-
-    const unsubSettings = onSnapshot(settingsRef, (docSnap) => {
-      if(docSnap.exists()) setSettings(docSnap.data());
-    }, err => console.error(err));
-
-    return () => { unsubCars(); unsubSchedules(); unsubMechanics(); unsubSettings(); };
-  }, [user]);
-
-  const customSetupFields = settings.customSetupFields || DEFAULT_SETUP_FIELDS;
-  
-  const rawChecklist = settings.checklist && Array.isArray(settings.checklist) && settings.checklist.length > 0 ? settings.checklist : DEFAULT_CHECKLIST;
-  const checklistPoints = rawChecklist.map(p => typeof p === 'string' ? { label: p, type: 'binary' } : p);
-  
-  const sessionNames = settings.sessionNames && settings.sessionNames.length > 0 ? settings.sessionNames : DEFAULT_SESSION_NAMES;
-
-  const addCar = async (carData) => { await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'cars'), carData); };
-  const deleteCar = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cars', id)); };
-  const updateCar = async (id, data) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cars', id), data); };
-  
-  const addSchedule = async (scheduleData) => {
-    const docRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'schedules'), {
-      ...scheduleData, techStatus: 'red', checklist: Array(checklistPoints.length).fill('pending'), createdAt: Date.now()
-    });
-    return docRef.id;
-  };
-  const deleteSchedule = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id)); };
-  const updateSchedule = async (id, data) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id), data); };
-  
-  const addMechanic = async (data) => { await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mechanics'), data); };
-  const deleteMechanic = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mechanics', id)); };
-  const updateMechanic = async (id, data) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mechanics', id), data); };
-  const updateSettings = async (newData) => { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), newData, { merge: true }); };
-
-  if (loading) return <div className="min-h-screen bg-black text-red-600 flex items-center justify-center font-black italic text-4xl animate-pulse">SM RACING...</div>;
-
-  return (
-    <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen text-white flex flex-col overflow-hidden">
-      <div className={`flex-grow relative ${activeTab === 'tv' ? 'overflow-hidden' : 'overflow-y-auto'} h-full`}>
-        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} />}
-        {activeTab === 'mechanic' && <MechanicView cars={cars} schedules={schedules} mechanics={mechanics} updateSchedule={updateSchedule} addSchedule={addSchedule} updateCar={updateCar} checklistPoints={checklistPoints} customSetupFields={customSetupFields} authMechanic={authMechanic} setAuthMechanic={setAuthMechanic} settings={settings} />}
-        {activeTab === 'manager' && <ManagerView cars={cars} updateCar={updateCar} />}
-        {activeTab === 'admin' && <AdminView cars={cars} schedules={schedules} mechanics={mechanics} settings={settings} addCar={addCar} deleteCar={deleteCar} updateCar={updateCar} addSchedule={addSchedule} updateSchedule={updateSchedule} deleteSchedule={deleteSchedule} addMechanic={addMechanic} updateMechanic={updateMechanic} deleteMechanic={deleteMechanic} updateSettings={updateSettings} checklistPoints={checklistPoints} customSetupFields={customSetupFields} sessionNames={sessionNames} />}
-      </div>
-      
-      {!isKioskMode && (
-         <div className="bg-zinc-950 border-t-2 border-red-900/50 p-3 flex justify-center gap-2 z-50 fixed bottom-0 left-0 right-0 shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
-           <button onClick={() => setActiveTab('tv')} className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-bold transition-all ${activeTab === 'tv' ? 'bg-red-600 text-white shadow-lg transform -translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Monitor size={18}/> <span className="hidden md:inline">TV Monitor</span></button>
-           <button onClick={() => setActiveTab('mechanic')} className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-bold transition-all ${activeTab === 'mechanic' ? 'bg-red-600 text-white shadow-lg transform -translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Wrench size={18}/> <span className="hidden md:inline">Outil Mécanicien</span></button>
-           {!authMechanic && (
-              <>
-                 <button onClick={() => setActiveTab('manager')} className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-bold transition-all ${activeTab === 'manager' ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)] transform -translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><MessageSquare size={18}/> <span className="hidden md:inline">Team Manager</span></button>
-                 <button onClick={() => setActiveTab('admin')} className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-bold transition-all ${activeTab === 'admin' ? 'bg-red-600 text-white shadow-lg transform -translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Settings size={18}/> <span className="hidden md:inline">Administration</span></button>
-              </>
-           )}
-         </div>
-      )}
-    </div>
-  );
-}
+                          <input value={point.label} onChange={(e) => { const newChecklist = [...checklistPoints]; newChecklist[idx]
