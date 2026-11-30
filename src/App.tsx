@@ -215,7 +215,7 @@ const useCountdown = (targetDateStr) => {
 
 // --- VUES PRINCIPALES ---
 
-const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechanic }) => {
+const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechanic, isKioskMode }) => {
   const [mode, setMode] = useState('pilote'); 
   const [nowTime, setNowTime] = useState(Date.now());
   const [tvCarFilter, setTvCarFilter] = useState('all');
@@ -255,12 +255,11 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   Object.entries(schedulesByCar).forEach(([carId, carSchedules]) => {
     let active = carSchedules.find(s => {
         if (s.trackTime) return new Date(s.trackTime).getTime() > nowTime;
-        if (s.preGridTime) return new Date(s.preGridTime).getTime() + (60 * 60 * 1000) > nowTime; // Tolérance d'1h si heure de piste non renseignée
+        if (s.preGridTime) return new Date(s.preGridTime).getTime() + (60 * 60 * 1000) > nowTime;
         return false; 
     });
     
     if (!active) {
-        // Calcul de l'heure de fin de la dernière session programmée terminée
         let lastFinishedTime = 0;
         carSchedules.forEach(s => {
             if (s.trackTime || s.preGridTime) {
@@ -273,7 +272,6 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
             }
         });
 
-        // Ne prend en compte que les maintenances créées APRÈS la fin de la dernière session
         const postSessionMaintenances = carSchedules.filter(s => 
             !s.trackTime && !s.preGridTime && (lastFinishedTime === 0 || (s.createdAt || 0) > lastFinishedTime)
         );
@@ -281,7 +279,6 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
         if (postSessionMaintenances.length > 0) {
             active = postSessionMaintenances[postSessionMaintenances.length - 1];
         } else {
-            // Bascule automatiquement sur MAINTENANCE en statut STANDBY (rouge)
             active = {
                 id: `standby-maint-${carId}`,
                 carId: carId,
@@ -327,12 +324,26 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
     ? activeSchedules 
     : activeSchedules.filter(s => s.carId === tvCarFilter);
 
-  const renderLogo = (pos, className = "h-20 object-contain") => {
+  const count = displayedSchedules.length;
+  const isMultiRow = count > 3;
+
+  const gridClass =
+    count <= 1
+      ? 'grid-cols-1 max-w-4xl mx-auto w-full grid-rows-1'
+      : count === 2
+      ? 'grid-cols-1 md:grid-cols-2 grid-rows-1'
+      : count === 3
+      ? 'grid-cols-1 md:grid-cols-3 grid-rows-1'
+      : count === 4
+      ? 'grid-cols-2 grid-rows-2'
+      : 'grid-cols-2 xl:grid-cols-3 auto-rows-fr';
+
+  const renderLogo = (pos, className = "h-12 object-contain") => {
     const hasTeam = settings?.teamLogo && (settings.teamLogoPos || 'header-left') === pos;
     const hasLegacySponsor = settings?.sponsorLogo && (settings.sponsorLogoPos || 'bottom-right') === pos;
     if (!hasTeam && !hasLegacySponsor) return null;
     return (
-      <div className={`flex gap-4 items-center z-40 ${pos.includes('bottom') ? 'p-3 bg-zinc-900/80 rounded-xl backdrop-blur-md border border-zinc-800 shadow-2xl' : ''}`}>
+      <div className={`flex gap-3 items-center z-40 ${pos.includes('bottom') ? 'p-2 bg-zinc-900/85 rounded-xl backdrop-blur-md border border-zinc-800 shadow-2xl' : ''}`}>
         {hasTeam && <img src={settings.teamLogo} alt="Team" className={className} />}
         {hasLegacySponsor && <img src={settings.sponsorLogo} alt="Sponsors Legacy" className={className} />}
       </div>
@@ -340,47 +351,41 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   };
 
   return (
-    <div className={`min-h-screen text-white p-6 ${settings?.sponsors?.length > 0 ? 'pb-48' : 'pb-24'} relative`} style={bgStyle}>
+    <div
+      className={`h-screen w-screen overflow-hidden text-white flex flex-col justify-between px-3 md:px-5 pt-2 md:pt-3 ${isKioskMode ? 'pb-2 md:pb-3' : 'pb-[68px]'} relative`}
+      style={bgStyle}
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,700;0,900&family=Montserrat:ital,wght@0,400;0,700;0,900&family=Oswald:wght@400;700&family=Rajdhani:wght@400;700&family=Teko:wght@400;700&display=swap');
       `}</style>
       
-      <div className="fixed bottom-40 left-6 pointer-events-none z-50">{renderLogo('bottom-left', 'h-24 md:h-32 object-contain')}</div>
-      <div className="fixed bottom-40 left-1/2 transform -translate-x-1/2 pointer-events-none z-50">{renderLogo('bottom-center', 'h-24 md:h-32 object-contain')}</div>
-      <div className="fixed bottom-40 right-6 pointer-events-none z-50">{renderLogo('bottom-right', 'h-24 md:h-32 object-contain')}</div>
+      <div className={`fixed ${isKioskMode ? 'bottom-3' : 'bottom-[74px]'} left-4 pointer-events-none z-50`}>{renderLogo('bottom-left', 'h-12 md:h-16 object-contain')}</div>
+      <div className={`fixed ${isKioskMode ? 'bottom-3' : 'bottom-[74px]'} left-1/2 transform -translate-x-1/2 pointer-events-none z-50`}>{renderLogo('bottom-center', 'h-12 md:h-16 object-contain')}</div>
+      <div className={`fixed ${isKioskMode ? 'bottom-3' : 'bottom-[74px]'} right-4 pointer-events-none z-50`}>{renderLogo('bottom-right', 'h-12 md:h-16 object-contain')}</div>
 
-      {settings?.sponsors && settings.sponsors.length > 0 && (
-        <div className="fixed bottom-[68px] left-0 right-0 w-full bg-zinc-950/95 backdrop-blur-xl border-t-2 border-zinc-800 py-4 z-40 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] flex justify-center items-center pointer-events-none" style={{ borderTopColor: themeColor }}>
-          <div className="flex items-center justify-center gap-2 md:gap-6 px-4 w-full flex-nowrap overflow-hidden">
-            {settings.sponsors.map(s => (
-              <img key={s.id} src={s.image} alt="Sponsor" className="max-h-12 md:max-h-20 min-w-0 object-contain shrink drop-shadow-xl" />
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex justify-between items-center mb-8 border-b-2 pb-4" style={{ borderColor: themeColor }}>
-        <div className="flex items-center gap-6">
-          {renderLogo('header-left', 'h-20 md:h-24 object-contain')}
-          <div className="flex flex-col">
-            <h1 className="text-6xl font-black tracking-tighter italic text-white uppercase" style={{ textShadow: `0 0 15px ${themeGlow}` }}>
+      {/* EN-TÊTE COMPACT CALÉ TV */}
+      <div className="shrink-0 flex justify-between items-center mb-2 md:mb-3 border-b-2 pb-2 gap-2" style={{ borderColor: themeColor }}>
+        <div className="flex items-center gap-3 md:gap-4 min-w-0">
+          {renderLogo('header-left', 'h-10 md:h-14 object-contain')}
+          <div className="flex flex-col min-w-0">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tighter italic text-white uppercase leading-none truncate" style={{ textShadow: `0 0 15px ${themeGlow}` }}>
               {settings?.tvTitle || "SM RACING"}
             </h1>
-            <span className="text-2xl uppercase tracking-widest font-bold mt-1" style={{ color: themeColor }}>
+            <span className="text-xs sm:text-sm md:text-lg uppercase tracking-widest font-bold leading-tight truncate" style={{ color: themeColor }}>
               {settings?.tvSubtitle || "LIVE MONITORING"}
             </span>
           </div>
         </div>
         
-        <div className="flex items-center gap-4 flex-wrap justify-end">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2 flex items-center shadow-xl">
-            <Car size={20} className="mr-2" style={{ color: themeColor }} />
+        <div className="flex items-center gap-2 md:gap-3 shrink-0">
+          <div className="bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 md:px-3 py-1.5 flex items-center shadow-xl">
+            <Car size={18} className="mr-1.5 shrink-0" style={{ color: themeColor }} />
             <select 
               value={tvCarFilter} 
               onChange={(e) => setTvCarFilter(e.target.value)}
-              className="bg-transparent text-white font-black italic tracking-wider focus:outline-none uppercase cursor-pointer appearance-none"
+              className="bg-transparent text-white text-xs md:text-sm font-black italic tracking-wider focus:outline-none uppercase cursor-pointer appearance-none max-w-[150px] md:max-w-[220px] truncate"
             >
-              <option value="all">TOUTES LES VOITURES</option>
+              <option value="all" className="bg-zinc-900 text-white">TOUTES LES VOITURES</option>
               {cars.map(c => <option key={c.id} value={c.id} className="bg-zinc-900 text-white">#{c.carNumber} - {[c.driverName, c.driverName2, c.driverName3].filter(Boolean).join(' / ')}</option>)}
             </select>
           </div>
@@ -389,14 +394,14 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
             <div className="bg-zinc-900 border border-zinc-700 rounded-xl p-1 flex shadow-xl pointer-events-auto">
               <button 
                 onClick={() => setMode('pilote')}
-                className={`px-6 py-2 rounded-lg font-black italic tracking-wider transition-colors ${mode === 'pilote' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                className={`px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-black italic tracking-wider transition-colors ${mode === 'pilote' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
                 style={{ backgroundColor: mode === 'pilote' ? themeColor : 'transparent' }}
               >
                 PILOTE
               </button>
               <button 
                 onClick={() => setMode('meca')}
-                className={`px-6 py-2 rounded-lg font-black italic tracking-wider transition-colors ${mode === 'meca' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                className={`px-3 md:px-4 py-1.5 rounded-lg text-xs md:text-sm font-black italic tracking-wider transition-colors ${mode === 'meca' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
                 style={{ backgroundColor: mode === 'meca' ? themeColor : 'transparent' }}
               >
                 ZONE MECA
@@ -404,37 +409,62 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
             </div>
           )}
 
-          <div className="bg-zinc-900/80 border border-zinc-700 px-6 py-3 rounded-xl flex items-center gap-4 shadow-xl pointer-events-auto">
-             <Clock className="w-8 h-8" style={{ color: themeColor }} />
-             <div className="text-3xl font-mono font-bold">{new Date(nowTime).toLocaleTimeString()}</div>
+          <div className="bg-zinc-900/80 border border-zinc-700 px-3 md:px-4 py-1.5 rounded-xl flex items-center gap-2 shadow-xl pointer-events-auto">
+             <Clock className="w-5 h-5 md:w-6 md:h-6 shrink-0" style={{ color: themeColor }} />
+             <div className="text-lg md:text-2xl font-mono font-bold leading-none">{new Date(nowTime).toLocaleTimeString()}</div>
           </div>
-          {renderLogo('header-right', 'h-20 md:h-24 object-contain')}
+          {renderLogo('header-right', 'h-10 md:h-14 object-contain')}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+      {/* ZONE CENTRALE AUTO-DIMENSIONNÉE SANS DÉFILEMENT */}
+      <div className={`flex-1 min-h-0 grid ${gridClass} gap-3 md:gap-4`}>
         {displayedSchedules.map(schedule => {
           const car = cars.find(c => c.id === schedule.carId);
           if (!car) return null;
-          return <MonitorCard key={schedule.id} schedule={schedule} car={car} mode={mode} themeColor={themeColor} checklistPoints={checklistPoints} />;
+          return (
+            <MonitorCard
+              key={schedule.id}
+              schedule={schedule}
+              car={car}
+              mode={mode}
+              themeColor={themeColor}
+              checklistPoints={checklistPoints}
+              compact={isMultiRow}
+            />
+          );
         })}
         {displayedSchedules.length === 0 && (
-          <div className="col-span-full flex flex-col items-center justify-center py-20 min-h-[50vh]">
+          <div className="col-span-full h-full flex flex-col items-center justify-center">
             {settings?.idlePhoto ? (
-              <img src={settings.idlePhoto} alt="Standby" className="max-h-[60vh] max-w-[80%] object-contain drop-shadow-2xl" />
+              <img src={settings.idlePhoto} alt="Standby" className="max-h-full max-w-[80%] object-contain drop-shadow-2xl" />
             ) : (
-              <div className="text-zinc-600 text-4xl font-black italic tracking-widest text-center">
+              <div className="text-zinc-600 text-3xl md:text-4xl font-black italic tracking-widest text-center">
                 EN ATTENTE DE SESSION...
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* BANDEAU SPONSORS INTÉGRÉ AU FLUX (NE MASQUE JAMAIS LES CARTES) */}
+      {settings?.sponsors && settings.sponsors.length > 0 && (
+        <div
+          className="shrink-0 mt-2 w-full bg-zinc-950/95 backdrop-blur-xl border-t-2 border-zinc-800 py-1.5 md:py-2 rounded-xl shadow-[0_-6px_20px_rgba(0,0,0,0.7)] flex justify-center items-center pointer-events-none"
+          style={{ borderTopColor: themeColor }}
+        >
+          <div className="flex items-center justify-center gap-3 md:gap-6 px-3 w-full flex-nowrap overflow-hidden">
+            {settings.sponsors.map(s => (
+              <img key={s.id} src={s.image} alt="Sponsor" className="max-h-8 md:max-h-11 min-w-0 object-contain shrink drop-shadow-xl" />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
+const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, compact = false }) => {
   const countdown = useCountdown(schedule.preGridTime);
   const isUrgent = countdown.isUrgent;
   const hasAnomaly = (schedule.checklist || []).some((val, i) => checklistPoints[i]?.type === 'binary' && val === 'anomalie');
@@ -459,36 +489,42 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
   const hasUnreadObservation = car?.managerObservation && !car?.managerObservationRead;
 
   return (
-    <div className={`relative flex flex-col bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
+    <div
+      className={`relative h-full min-h-0 flex flex-col justify-between bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
       style={{ borderColor: themeColor, boxShadow: isUrgent ? `0 0 40px ${themeColor}` : `0 0 15px ${themeColor}80, inset 0 0 15px ${themeColor}30` }}
     >
       {mode === 'pilote' && countdown.isPassed && (
         <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-50 animate-pulse backdrop-blur-sm">
-          <div className="text-7xl mb-4">🏁</div>
-          <div className="text-5xl font-black italic tracking-tighter text-white uppercase text-center leading-none" style={{ textShadow: `0 0 20px ${themeColor}, 0 0 40px ${themeColor}` }}>
+          <div className={`${compact ? 'text-5xl mb-2' : 'text-6xl mb-3'}`}>🏁</div>
+          <div className={`${compact ? 'text-3xl' : 'text-4xl md:text-5xl'} font-black italic tracking-tighter text-white uppercase text-center leading-none`} style={{ textShadow: `0 0 20px ${themeColor}, 0 0 40px ${themeColor}` }}>
             RACE<br/>TIME
           </div>
         </div>
       )}
 
       {mode === 'meca' && hasAnomaly && (
-        <div className="absolute top-[40%] left-[-10%] w-[120%] bg-red-600/95 text-white text-center font-black italic text-3xl py-3 transform -rotate-12 shadow-[0_0_40px_rgba(220,38,38,0.8)] border-y-4 border-black z-40 backdrop-blur-md pointer-events-none">
+        <div className="absolute top-[40%] left-[-10%] w-[120%] bg-red-600/95 text-white text-center font-black italic text-xl md:text-2xl py-2 transform -rotate-12 shadow-[0_0_40px_rgba(220,38,38,0.8)] border-y-4 border-black z-40 backdrop-blur-md pointer-events-none">
           ⚠️ ANOMALIE DÉTECTÉE ⚠️
         </div>
       )}
 
-      <div className="flex bg-zinc-900 border-b border-zinc-800">
-        <div className="px-6 py-2 flex items-center justify-center transform -skew-x-12 -ml-2 border-r-4 border-black shadow-lg z-10" style={{ backgroundColor: themeColor }}>
-          <span className="text-4xl font-black italic transform skew-x-12 text-white ml-2">#{car.carNumber}</span>
+      {/* BANDEAU HAUT CARTE */}
+      <div className="shrink-0 flex bg-zinc-900 border-b border-zinc-800">
+        <div className={`${compact ? 'px-4 py-1.5' : 'px-5 py-2'} flex items-center justify-center transform -skew-x-12 -ml-2 border-r-4 border-black shadow-lg z-10`} style={{ backgroundColor: themeColor }}>
+          <span className={`${compact ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl'} font-black italic transform skew-x-12 text-white ml-2`}>#{car.carNumber}</span>
         </div>
-        <div className="flex-1 px-4 py-2 flex flex-col justify-center overflow-hidden">
-          <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-3 break-words ${driverCount === 3 ? 'text-sm md:text-base' : driverCount === 2 ? 'text-lg md:text-xl' : 'text-xl md:text-2xl'}`}>
+        <div className="flex-1 px-3 py-1.5 flex flex-col justify-center overflow-hidden">
+          <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-2 break-words ${
+            compact
+              ? (driverCount === 3 ? 'text-xs' : 'text-sm md:text-base')
+              : (driverCount === 3 ? 'text-sm md:text-base' : driverCount === 2 ? 'text-base md:text-lg' : 'text-lg md:text-xl')
+          }`}>
             {driverNames || 'PILOTES'}
           </span>
-          <div className="flex justify-between items-center mt-1">
-            <span className="text-sm font-black italic uppercase tracking-widest" style={{ color: themeColor }}>{schedule.sessionName}</span>
+          <div className="flex justify-between items-center mt-0.5 gap-2">
+            <span className={`${compact ? 'text-xs' : 'text-xs md:text-sm'} font-black italic uppercase tracking-widest truncate`} style={{ color: themeColor }}>{schedule.sessionName}</span>
             {(car.model || car.category) && (
-              <span className="text-sm font-black italic uppercase tracking-widest text-zinc-400">
+              <span className={`${compact ? 'text-[11px]' : 'text-xs md:text-sm'} font-black italic uppercase tracking-widest text-zinc-400 truncate`}>
                 {[car.model, car.category].filter(Boolean).join(' - ')}
               </span>
             )}
@@ -496,18 +532,28 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
         </div>
       </div>
 
-      <div className="flex h-56 relative bg-black border-b border-zinc-800">
+      {/* ZONE PHOTOS ÉLASTIQUE (S'ADAPTE AUTOMATIQUEMENT À LA HAUTEUR DE L'ÉCRAN) */}
+      <div className="flex-1 min-h-0 flex relative bg-black border-b border-zinc-800">
         <div className="w-1/2 h-full border-r-4 border-zinc-900 relative overflow-hidden bg-zinc-900">
            {car.carPhoto ? (
              <img src={car.carPhoto} alt="Car" className="w-full h-full" style={{ objectPosition: car.carImgPosX !== undefined ? `${car.carImgPosX}% ${car.carImgPosY}%` : (car.carImgPos || 'center'), objectFit: car.carImgFit || 'cover' }} />
            ) : (
-             <div className="w-full h-full flex items-center justify-center text-zinc-800"><Car size={60}/></div>
+             <div className="w-full h-full flex items-center justify-center text-zinc-800"><Car size={compact ? 42 : 56}/></div>
            )}
            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
         </div>
         
         {schedule.gridPosition && (
-           <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-4 rounded-lg" style={{ width: '70px', height: '70px', fontSize: '32px', borderColor: themeColor, fontStyle: 'normal' }}>
+           <div
+             className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-4 rounded-lg"
+             style={{
+               width: compact ? '48px' : '60px',
+               height: compact ? '48px' : '60px',
+               fontSize: compact ? '22px' : '28px',
+               borderColor: themeColor,
+               fontStyle: 'normal'
+             }}
+           >
              {schedule.gridPosition}
            </div>
         )}
@@ -518,7 +564,7 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
                {d.photo ? (
                  <img src={d.photo} alt={`Driver ${i+1}`} className="w-full h-full" style={{ objectPosition: d.x !== undefined ? `${d.x}% ${d.y}%` : 'center', objectFit: d.fit || 'cover' }} />
                ) : (
-                 <div className="w-full h-full flex items-center justify-center text-zinc-800"><User size={60}/></div>
+                 <div className="w-full h-full flex items-center justify-center text-zinc-800"><User size={compact ? 42 : 56}/></div>
                )}
                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
              </div>
@@ -526,34 +572,35 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
         </div>
       </div>
 
-      <div className="p-5 bg-gradient-to-b from-zinc-900 to-zinc-950">
-        <div className="flex justify-between items-center mb-2">
-          <div className="flex flex-col">
-            <span className="text-zinc-500 text-sm font-bold uppercase tracking-widest mb-1">DÉPART PRÉ-GRILLE</span>
-            <div className={`text-6xl font-black font-mono tracking-tighter leading-none ${isUrgent ? 'text-red-500' : 'text-white'}`}>
+      {/* BLOC CHRONO, STATUT & JAUGE MÉCANICIEN */}
+      <div className={`shrink-0 ${compact ? 'p-2.5 md:p-3' : 'p-3.5 md:p-4'} bg-gradient-to-b from-zinc-900 to-zinc-950`}>
+        <div className="flex justify-between items-center gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className={`text-zinc-500 ${compact ? 'text-[10px]' : 'text-xs'} font-bold uppercase tracking-widest mb-0.5`}>DÉPART PRÉ-GRILLE</span>
+            <div className={`${compact ? 'text-3xl md:text-4xl' : 'text-4xl md:text-5xl'} font-black font-mono tracking-tighter leading-none ${isUrgent ? 'text-red-500' : 'text-white'}`}>
               {countdown.str}
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <div className={`px-5 py-3 rounded-lg border-2 text-white font-black italic tracking-wider text-xl uppercase transform -skew-x-6 ${statusStyles[schedule.techStatus]}`}>
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <div className={`${compact ? 'px-3 py-1.5 text-sm md:text-base' : 'px-4 py-2 text-base md:text-lg'} rounded-lg border-2 text-white font-black italic tracking-wider uppercase transform -skew-x-6 ${statusStyles[schedule.techStatus]}`}>
               {statusText[schedule.techStatus]}
             </div>
             {mode === 'meca' && hasUnreadObservation && (
-              <div className="bg-yellow-500 text-black font-black italic px-3 py-1 rounded-md shadow-[0_0_15px_rgba(234,179,8,0.9)] animate-pulse border-2 border-black flex items-center gap-1 text-sm uppercase">
-                <AlertTriangle size={16} /> INFOS TEAM
+              <div className="bg-yellow-500 text-black font-black italic px-2.5 py-0.5 rounded-md shadow-[0_0_15px_rgba(234,179,8,0.9)] animate-pulse border-2 border-black flex items-center gap-1 text-xs uppercase">
+                <AlertTriangle size={14} /> INFOS TEAM
               </div>
             )}
           </div>
         </div>
 
         {mode === 'meca' && (
-          <div className="mt-6 pt-4 border-t border-zinc-800/80">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-black text-zinc-400 uppercase tracking-widest flex items-center gap-2">
-                <Wrench size={14}/> 
-                {schedule.currentMechanic ? <span className="text-orange-400">EN COURS : {schedule.currentMechanic}</span> : "AVANCEMENT TECHNIQUE"}
+          <div className={`${compact ? 'mt-2 pt-2' : 'mt-3 pt-2.5'} border-t border-zinc-800/80`}>
+            <div className="flex justify-between items-center mb-1 gap-2">
+              <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5 truncate">
+                <Wrench size={13} className="shrink-0"/> 
+                {schedule.currentMechanic ? <span className="text-orange-400 truncate">EN COURS : {schedule.currentMechanic}</span> : "AVANCEMENT TECHNIQUE"}
               </span>
-              <span className="text-sm font-black text-white bg-zinc-800 px-2 py-1 rounded">
+              <span className="text-xs font-black text-white bg-zinc-800 px-2 py-0.5 rounded shrink-0">
                 {(schedule.checklist || []).filter((c, i) => {
                    const type = checklistPoints[i]?.type || 'binary';
                    if (type === 'binary') return c === 'conforme' || c === 'anomalie';
@@ -561,7 +608,7 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
                 }).length || 0} / {checklistPoints.length}
               </span>
             </div>
-            <div className="flex gap-1 h-3 mt-2 bg-zinc-950 p-1 rounded-sm border border-zinc-800">
+            <div className="flex gap-1 h-2.5 bg-zinc-950 p-0.5 rounded-sm border border-zinc-800">
               {(schedule.checklist || []).slice(0, checklistPoints.length).map((status, i) => {
                 const type = checklistPoints[i]?.type || 'binary';
                 let bgClass = 'bg-zinc-800';
@@ -1212,7 +1259,6 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
           
           const visibleSchedules = carSchedules.filter(s => {
              const isMaintenance = !s.trackTime && !s.preGridTime;
-             // Cache les Maintenances une fois qu'elles sont validées (vertes) pour ne pas polluer l'écran du mécano
              return !isMaintenance || s.techStatus !== 'green';
           });
 
@@ -1236,7 +1282,6 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
                 </div>
               ))}
               
-              {/* Bouton de création permanente d'un contrôle vierge */}
               <div onClick={() => handleSelectNoSession(car)} className="bg-zinc-900/40 p-4 rounded-xl border border-zinc-800 border-dashed flex items-center justify-between shadow-lg cursor-pointer hover:border-zinc-500 active:bg-zinc-800 transition-colors">
                  <div className="flex items-center gap-4">
                    <div className="text-xl font-black text-zinc-600 bg-zinc-900 px-3 py-1 rounded transform -skew-x-12">#{car.carNumber}</div>
@@ -1435,7 +1480,6 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
     updateSettings({ sponsors: currentSponsors.filter(s => s.id !== id) });
   };
 
-  // Déplace un point de contrôle de la checklist vers une nouvelle position
   const moveChecklistPointTo = (fromIndex, toIndex) => {
     if (toIndex < 0 || toIndex >= checklistPoints.length || fromIndex === toIndex) return;
     const newChecklist = [...checklistPoints];
@@ -1800,7 +1844,6 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
                   </div>
                   
-                  {/* Faux carré de position sur la grille pour aider au cadrage */}
                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-4 rounded-lg pointer-events-none" style={{ width: '70px', height: '70px', fontSize: '32px', borderColor: settings?.themeColor || '#dc2626', fontStyle: 'normal' }}>
                     P1
                   </div>
@@ -2375,6 +2418,12 @@ export default function App() {
     (new URLSearchParams(window.location.search).get('kiosk') === 'true' || localStorage.getItem('kiosk_mode') === 'true');
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('kiosk') === 'true') {
+      localStorage.setItem('kiosk_mode', 'true');
+    }
+  }, []);
+
+  useEffect(() => {
     const initAuth = async () => {
       try {
         const customToken = import.meta.env.VITE_INITIAL_AUTH_TOKEN;
@@ -2453,9 +2502,9 @@ export default function App() {
   if (loading) return <div className="min-h-screen bg-black text-red-600 flex items-center justify-center font-black italic text-4xl animate-pulse">SM RACING...</div>;
 
   return (
-    <div className="font-sans selection:bg-red-600 selection:text-white bg-black min-h-screen text-white flex flex-col overflow-hidden">
-      <div className="flex-grow relative overflow-y-auto h-full">
-        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} />}
+    <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen text-white flex flex-col overflow-hidden">
+      <div className={`flex-grow relative ${activeTab === 'tv' ? 'overflow-hidden' : 'overflow-y-auto'} h-full`}>
+        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} />}
         {activeTab === 'mechanic' && <MechanicView cars={cars} schedules={schedules} mechanics={mechanics} updateSchedule={updateSchedule} addSchedule={addSchedule} updateCar={updateCar} checklistPoints={checklistPoints} customSetupFields={customSetupFields} authMechanic={authMechanic} setAuthMechanic={setAuthMechanic} settings={settings} />}
         {activeTab === 'manager' && <ManagerView cars={cars} updateCar={updateCar} />}
         {activeTab === 'admin' && <AdminView cars={cars} schedules={schedules} mechanics={mechanics} settings={settings} addCar={addCar} deleteCar={deleteCar} updateCar={updateCar} addSchedule={addSchedule} updateSchedule={updateSchedule} deleteSchedule={deleteSchedule} addMechanic={addMechanic} updateMechanic={updateMechanic} deleteMechanic={deleteMechanic} updateSettings={updateSettings} checklistPoints={checklistPoints} customSetupFields={customSetupFields} sessionNames={sessionNames} />}
