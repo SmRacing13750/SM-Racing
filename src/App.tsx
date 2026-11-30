@@ -328,16 +328,16 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
 
   const gridClass =
     count <= 1
-      ? 'grid-cols-1 max-w-4xl mx-auto w-full'
+      ? 'grid-cols-1 max-w-4xl mx-auto w-full grid-rows-1'
       : count === 2
-      ? 'grid-cols-1 lg:grid-cols-2'
+      ? 'grid-cols-1 lg:grid-cols-2 grid-rows-1'
       : count === 3
-      ? 'grid-cols-1 md:grid-cols-3'
+      ? 'grid-cols-1 md:grid-cols-3 grid-rows-1'
       : count === 4
-      ? 'grid-cols-1 sm:grid-cols-2'
+      ? 'grid-cols-2 grid-rows-2'
       : count <= 6
-      ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
-      : 'grid-cols-2 md:grid-cols-3 2xl:grid-cols-4';
+      ? 'grid-cols-2 xl:grid-cols-3 grid-rows-2'
+      : 'grid-cols-2 md:grid-cols-3 xl:grid-cols-4 auto-rows-fr';
 
   const renderLogo = (pos, className = "h-12 object-contain") => {
     const hasTeam = settings?.teamLogo && (settings.teamLogoPos || 'header-left') === pos;
@@ -353,7 +353,7 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
 
   return (
     <div
-      className={`min-h-full w-full text-white flex flex-col justify-between px-3 md:px-5 pt-2 md:pt-3 ${isKioskMode ? 'pb-3' : 'pb-[76px]'} relative`}
+      className={`h-screen w-screen overflow-hidden text-white flex flex-col justify-between px-3 md:px-5 pt-2 md:pt-3 ${isKioskMode ? 'pb-2 md:pb-3' : 'pb-[68px]'} relative`}
       style={bgStyle}
     >
       <style>{`
@@ -364,15 +364,15 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
       <div className={`fixed ${isKioskMode ? 'bottom-3' : 'bottom-[74px]'} left-1/2 transform -translate-x-1/2 pointer-events-none z-50`}>{renderLogo('bottom-center', 'h-12 md:h-16 object-contain')}</div>
       <div className={`fixed ${isKioskMode ? 'bottom-3' : 'bottom-[74px]'} right-4 pointer-events-none z-50`}>{renderLogo('bottom-right', 'h-12 md:h-16 object-contain')}</div>
 
-      {/* EN-TÊTE */}
-      <div className="shrink-0 flex flex-wrap justify-between items-center mb-2 md:mb-3 border-b-2 pb-2 gap-2" style={{ borderColor: themeColor }}>
+      {/* EN-TÊTE COMPACT CALÉ TV */}
+      <div className="shrink-0 flex justify-between items-center mb-2 md:mb-3 border-b-2 pb-2 gap-2" style={{ borderColor: themeColor }}>
         <div className="flex items-center gap-3 md:gap-4 min-w-0">
           {renderLogo('header-left', 'h-10 md:h-14 object-contain')}
           <div className="flex flex-col min-w-0">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter italic text-white uppercase leading-none truncate" style={{ textShadow: `0 0 15px ${themeGlow}` }}>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tighter italic text-white uppercase leading-none truncate" style={{ textShadow: `0 0 15px ${themeGlow}` }}>
               {settings?.tvTitle || "SM RACING"}
             </h1>
-            <span className="text-xs sm:text-sm md:text-base uppercase tracking-widest font-bold leading-tight truncate" style={{ color: themeColor }}>
+            <span className="text-xs sm:text-sm md:text-lg uppercase tracking-widest font-bold leading-tight truncate" style={{ color: themeColor }}>
               {settings?.tvSubtitle || "LIVE MONITORING"}
             </span>
           </div>
@@ -418,8 +418,8 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
         </div>
       </div>
 
-      {/* ZONE CENTRALE AUTO-ADAPTATIVE */}
-      <div className={`flex-1 grid ${gridClass} ${count >= 4 ? 'gap-2.5 md:gap-3' : 'gap-3 md:gap-4'} items-stretch`}>
+      {/* ZONE CENTRALE AUTO-DIMENSIONNÉE SANS DÉFILEMENT */}
+      <div className={`flex-1 min-h-0 grid ${gridClass} ${count >= 4 ? 'gap-2 md:gap-3' : 'gap-3 md:gap-4'}`}>
         {displayedSchedules.map(schedule => {
           const car = cars.find(c => c.id === schedule.carId);
           if (!car) return null;
@@ -436,9 +436,9 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
           );
         })}
         {displayedSchedules.length === 0 && (
-          <div className="col-span-full py-12 flex flex-col items-center justify-center">
+          <div className="col-span-full h-full flex flex-col items-center justify-center">
             {settings?.idlePhoto ? (
-              <img src={settings.idlePhoto} alt="Standby" className="max-h-96 max-w-[80%] object-contain drop-shadow-2xl" />
+              <img src={settings.idlePhoto} alt="Standby" className="max-h-full max-w-[80%] object-contain drop-shadow-2xl" />
             ) : (
               <div className="text-zinc-600 text-3xl md:text-4xl font-black italic tracking-widest text-center">
                 EN ATTENTE DE SESSION...
@@ -448,15 +448,15 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
         )}
       </div>
 
-      {/* BANDEAU SPONSORS */}
+      {/* BANDEAU SPONSORS INTÉGRÉ AU FLUX */}
       {settings?.sponsors && settings.sponsors.length > 0 && (
         <div
-          className="shrink-0 mt-3 w-full bg-zinc-950/95 backdrop-blur-xl border-t-2 border-zinc-800 py-2 rounded-xl shadow-[0_-6px_20px_rgba(0,0,0,0.7)] flex justify-center items-center pointer-events-none"
+          className="shrink-0 mt-2 w-full bg-zinc-950/95 backdrop-blur-xl border-t-2 border-zinc-800 py-1.5 md:py-2 rounded-xl shadow-[0_-6px_20px_rgba(0,0,0,0.7)] flex justify-center items-center pointer-events-none"
           style={{ borderTopColor: themeColor }}
         >
-          <div className="flex items-center justify-center gap-4 md:gap-8 px-4 w-full flex-wrap">
+          <div className="flex items-center justify-center gap-3 md:gap-6 px-3 w-full flex-nowrap overflow-hidden">
             {settings.sponsors.map(s => (
-              <img key={s.id} src={s.image} alt="Sponsor" className="h-9 md:h-12 object-contain drop-shadow-xl" />
+              <img key={s.id} src={s.image} alt="Sponsor" className="max-h-8 md:max-h-11 min-w-0 object-contain shrink drop-shadow-xl" />
             ))}
           </div>
         </div>
@@ -477,30 +477,11 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, cardCou
   const driverNames = activeDrivers.join(' / ');
   const driverCount = activeDrivers.length;
   const modelCatLabel = [car.model, car.category].filter(Boolean).join(' · ');
-
-  const photoHeightClass = countOrHeight(cardCount, mode);
-
-  function countOrHeight(cnt, currentMode) {
-    if (currentMode === 'meca') return '';
-    if (cnt <= 1) return 'h-56 md:h-64';
-    if (cnt === 2) return 'h-48 md:h-56';
-    if (cnt === 3) return 'h-40 md:h-48';
-    if (cnt === 4) return 'h-36 md:h-44';
-    if (cnt <= 6) return 'h-32 md:h-36';
-    return 'h-28 md:h-32';
-  }
-
-  const getPhotoPosition = (xVal, yVal, fallbackPos) => {
-    if (xVal !== undefined && xVal !== '') {
-      return `${Number(xVal)}% ${yVal !== undefined && yVal !== '' ? Number(yVal) : 50}%`;
-    }
-    return fallbackPos || 'center';
-  };
-
+  
   const drivers = [
-     { photo: car.driverPhoto, x: car.driverImgPosX, y: car.driverImgPosY },
-     car.driverName2 || car.driverPhoto2 ? { photo: car.driverPhoto2, x: car.driverImgPosX2, y: car.driverImgPosY2 } : null,
-     car.driverName3 || car.driverPhoto3 ? { photo: car.driverPhoto3, x: car.driverImgPosX3, y: car.driverImgPosY3 } : null,
+     { photo: car.driverPhoto, x: car.driverImgPosX, y: car.driverImgPosY, fit: car.driverImgFit },
+     car.driverName2 || car.driverPhoto2 ? { photo: car.driverPhoto2, x: car.driverImgPosX2, y: car.driverImgPosY2, fit: car.driverImgFit2 } : null,
+     car.driverName3 || car.driverPhoto3 ? { photo: car.driverPhoto3, x: car.driverImgPosX3, y: car.driverImgPosY3, fit: car.driverImgFit3 } : null,
   ].filter(Boolean);
 
   const statusStyles = {
@@ -514,13 +495,13 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, cardCou
 
   return (
     <div
-      className={`relative flex flex-col justify-between bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
+      className={`relative h-full min-h-0 flex flex-col justify-between bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
       style={{ borderColor: themeColor, boxShadow: isUrgent ? `0 0 40px ${themeColor}` : `0 0 15px ${themeColor}80, inset 0 0 15px ${themeColor}30` }}
     >
       {mode === 'pilote' && countdown.isPassed && (
         <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-50 animate-pulse backdrop-blur-sm">
-          <div className={`${isVeryDense ? 'text-2xl mb-1' : isDense ? 'text-3xl mb-1' : 'text-6xl mb-3'}`}>🏁</div>
-          <div className={`${isVeryDense ? 'text-lg' : isDense ? 'text-xl xl:text-2xl' : 'text-4xl md:text-5xl'} font-black italic tracking-tighter text-white uppercase text-center leading-none`} style={{ textShadow: `0 0 20px ${themeColor}, 0 0 40px ${themeColor}` }}>
+          <div className={`${isVeryDense ? 'text-3xl mb-1' : isDense ? 'text-4xl mb-2' : 'text-6xl mb-3'}`}>🏁</div>
+          <div className={`${isVeryDense ? 'text-xl' : isDense ? 'text-2xl xl:text-3xl' : 'text-4xl md:text-5xl'} font-black italic tracking-tighter text-white uppercase text-center leading-none`} style={{ textShadow: `0 0 20px ${themeColor}, 0 0 40px ${themeColor}` }}>
             RACE<br/>TIME
           </div>
         </div>
@@ -532,15 +513,15 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, cardCou
         </div>
       )}
 
-      {/* BANDEAU HAUT CARTE : TOUTES LES INFOS LISIBLES */}
-      <div className="flex bg-zinc-900 border-b border-zinc-800">
-        <div className={`${isVeryDense ? 'px-2.5 py-1' : isDense ? 'px-3.5 py-1.5' : 'px-5 py-2'} flex items-center justify-center transform -skew-x-12 -ml-2 border-r-4 border-black shadow-lg z-10 shrink-0`} style={{ backgroundColor: themeColor }}>
+      {/* BANDEAU HAUT CARTE */}
+      <div className="shrink-0 flex bg-zinc-900 border-b border-zinc-800">
+        <div className={`${isVeryDense ? 'px-2.5 py-1' : isDense ? 'px-3 py-1.5' : 'px-5 py-2'} flex items-center justify-center transform -skew-x-12 -ml-2 border-r-4 border-black shadow-lg z-10 shrink-0`} style={{ backgroundColor: themeColor }}>
           <span className={`${isVeryDense ? 'text-lg xl:text-xl' : isDense ? 'text-xl xl:text-2xl' : 'text-3xl md:text-4xl'} font-black italic transform skew-x-12 text-white ml-2`}>#{car.carNumber}</span>
         </div>
-        <div className={`flex-1 min-w-0 ${isDense ? 'px-2.5 py-1' : 'px-3.5 py-1.5'} flex flex-col justify-center`}>
-          <span className={`font-black uppercase tracking-wider text-white leading-tight ${
+        <div className={`flex-1 min-w-0 ${isVeryDense ? 'px-2 py-1' : 'px-3 py-1.5'} flex flex-col justify-center`}>
+          <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-1 ${
             isVeryDense
-              ? 'text-xs'
+              ? 'text-[11px] xl:text-xs'
               : isDense
               ? 'text-xs xl:text-sm'
               : (driverCount === 3 ? 'text-sm md:text-base' : driverCount === 2 ? 'text-base md:text-lg' : 'text-lg md:text-xl')
@@ -548,11 +529,11 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, cardCou
             {driverNames || 'PILOTES'}
           </span>
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mt-0.5">
-            <span className={`${isVeryDense ? 'text-[10px]' : isDense ? 'text-[11px] xl:text-xs' : 'text-xs md:text-sm'} font-black italic uppercase tracking-tight leading-none`} style={{ color: themeColor }}>
+            <span className={`${isVeryDense ? 'text-[10px]' : isDense ? 'text-[11px] xl:text-xs' : 'text-xs md:text-sm'} font-black italic uppercase tracking-tight leading-none truncate`} style={{ color: themeColor }}>
               {schedule.sessionName}
             </span>
             {modelCatLabel && (
-              <span className={`${isVeryDense ? 'text-[9px]' : isDense ? 'text-[10px] xl:text-xs' : 'text-xs md:text-sm'} font-black uppercase tracking-tight text-zinc-300 bg-zinc-800/90 px-1.5 py-0.5 rounded leading-none`}>
+              <span className={`${isVeryDense ? 'text-[9px]' : isDense ? 'text-[10px] xl:text-xs' : 'text-xs md:text-sm'} font-black uppercase tracking-tight text-zinc-300 bg-zinc-800/90 px-1.5 py-0.5 rounded leading-none truncate`}>
                 {modelCatLabel}
               </span>
             )}
@@ -560,32 +541,25 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, cardCou
         </div>
       </div>
 
-      {/* ZONE PHOTOS ENTIÈRES (MODE PILOTE UNIQUEMENT — PRÉSENTATION ZONE MECA CONSERVÉE) */}
+      {/* ZONE PHOTOS ÉLASTIQUE (MODE PILOTE UNIQUEMENT — PRÉSENTATION ZONE MECA CONSERVÉE) */}
       {mode === 'pilote' && (
-        <div className={`flex ${photoHeightClass} relative bg-black border-b border-zinc-800`}>
-          <div className="w-1/2 h-full border-r-2 border-zinc-900 relative overflow-hidden bg-zinc-900 flex items-center justify-center">
+        <div className="flex-1 min-h-0 flex relative bg-black border-b border-zinc-800">
+          <div className="w-1/2 h-full border-r-4 border-zinc-900 relative overflow-hidden bg-zinc-900">
              {car.carPhoto ? (
-               <img
-                 src={car.carPhoto}
-                 alt="Car"
-                 className="w-full h-full object-contain"
-                 style={{
-                   objectPosition: getPhotoPosition(car.carImgPosX, car.carImgPosY, car.carImgPos)
-                 }}
-               />
+               <img src={car.carPhoto} alt="Car" className="w-full h-full" style={{ objectPosition: car.carImgPosX !== undefined ? `${car.carImgPosX}% ${car.carImgPosY}%` : (car.carImgPos || 'center'), objectFit: car.carImgFit || 'cover' }} />
              ) : (
-               <div className="w-full h-full flex items-center justify-center text-zinc-800"><Car size={isVeryDense ? 24 : isDense ? 30 : 52}/></div>
+               <div className="w-full h-full flex items-center justify-center text-zinc-800"><Car size={isVeryDense ? 26 : isDense ? 34 : 56}/></div>
              )}
-             <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
+             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
           </div>
           
           {schedule.gridPosition && (
              <div
-               className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_16px_rgba(0,0,0,0.85)] border-2 rounded-lg pointer-events-none"
+               className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-4 rounded-lg"
                style={{
-                 width: isVeryDense ? '28px' : isDense ? '34px' : '54px',
-                 height: isVeryDense ? '28px' : isDense ? '34px' : '54px',
-                 fontSize: isVeryDense ? '12px' : isDense ? '14px' : '24px',
+                 width: isVeryDense ? '34px' : isDense ? '42px' : '60px',
+                 height: isVeryDense ? '34px' : isDense ? '42px' : '60px',
+                 fontSize: isVeryDense ? '15px' : isDense ? '18px' : '28px',
                  borderColor: themeColor,
                  fontStyle: 'normal'
                }}
@@ -596,20 +570,13 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, cardCou
 
           <div className="w-1/2 h-full flex relative overflow-hidden bg-zinc-900">
              {drivers.map((d, i) => (
-               <div key={i} className="flex-1 h-full relative border-l border-zinc-950 overflow-hidden flex items-center justify-center">
+               <div key={i} className="flex-1 h-full relative border-l border-zinc-950">
                  {d.photo ? (
-                   <img
-                     src={d.photo}
-                     alt={`Driver ${i+1}`}
-                     className="w-full h-full object-contain"
-                     style={{
-                       objectPosition: getPhotoPosition(d.x, d.y, 'center')
-                     }}
-                   />
+                   <img src={d.photo} alt={`Driver ${i+1}`} className="w-full h-full" style={{ objectPosition: d.x !== undefined ? `${d.x}% ${d.y}%` : 'center', objectFit: d.fit || 'cover' }} />
                  ) : (
-                   <div className="w-full h-full flex items-center justify-center text-zinc-800"><User size={isVeryDense ? 24 : isDense ? 30 : 52}/></div>
+                   <div className="w-full h-full flex items-center justify-center text-zinc-800"><User size={isVeryDense ? 26 : isDense ? 34 : 56}/></div>
                  )}
-                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
+                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
                </div>
              ))}
           </div>
@@ -617,16 +584,16 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, cardCou
       )}
 
       {/* BLOC CHRONO, STATUT & JAUGE MÉCANICIEN */}
-      <div className={`${isVeryDense ? 'p-2' : isDense ? 'p-2.5' : 'p-3 md:p-3.5'} bg-gradient-to-b from-zinc-900 to-zinc-950`}>
+      <div className={`shrink-0 ${isVeryDense ? 'p-1.5 md:p-2' : isDense ? 'p-2 md:p-2.5' : 'p-3 md:p-3.5'} bg-gradient-to-b from-zinc-900 to-zinc-950`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col min-w-0">
-            <span className={`text-zinc-400 ${isVeryDense ? 'text-[9px] mb-0.5' : isDense ? 'text-[10px] mb-0.5' : 'text-xs mb-1'} font-bold uppercase tracking-wider`}>DÉPART PRÉ-GRILLE</span>
-            <div className={`${isVeryDense ? 'text-lg xl:text-xl px-2 py-0.5' : isDense ? 'text-xl xl:text-2xl px-2.5 py-0.5' : 'text-3xl md:text-4xl px-2.5 py-1'} font-black font-mono tracking-tight leading-none bg-black/70 border border-zinc-800 rounded-lg whitespace-nowrap ${isUrgent ? 'text-red-500 border-red-700' : 'text-white'}`}>
+            <span className={`text-zinc-400 ${isVeryDense ? 'text-[9px] mb-0.5' : isDense ? 'text-[10px] mb-1' : 'text-xs mb-1'} font-bold uppercase tracking-wider`}>DÉPART PRÉ-GRILLE</span>
+            <div className={`${isVeryDense ? 'text-lg xl:text-xl px-2 py-0.5' : isDense ? 'text-xl xl:text-2xl px-2.5 py-1' : 'text-3xl md:text-4xl px-2.5 py-1'} font-black font-mono tracking-tight leading-none bg-black/70 border border-zinc-800 rounded-lg whitespace-nowrap ${isUrgent ? 'text-red-500 border-red-700' : 'text-white'}`}>
               {countdown.str}
             </div>
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
-            <div className={`${isVeryDense ? 'px-2 py-0.5 text-[10px]' : isDense ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-2 text-sm md:text-base'} rounded-lg border-2 text-white font-black italic tracking-wider uppercase whitespace-nowrap ${statusStyles[schedule.techStatus]}`}>
+            <div className={`${isVeryDense ? 'px-2 py-1 text-[10px] xl:text-xs' : isDense ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-sm md:text-base'} rounded-lg border-2 text-white font-black italic tracking-wider uppercase whitespace-nowrap ${statusStyles[schedule.techStatus]}`}>
               {statusText[schedule.techStatus]}
             </div>
             {mode === 'meca' && hasUnreadObservation && (
@@ -2569,3 +2536,4 @@ export default function App() {
     </div>
   );
 }
+```[cite: 10]
