@@ -570,23 +570,29 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
     )
   );
 
-  const sessionText = schedule.sessionName || '';
+  const sessionText = (schedule.sessionName || '').trim();
+  const hasModelLabel = Boolean(modelCategoryLabel);
+  const modelFontSizePx = hasModelLabel
+    ? Math.round(
+        Math.max(
+          8,
+          Math.min(
+            14,
+            (headerInfoWidth * 0.42) / Math.max(6, modelCategoryLabel.length * 0.66)
+          )
+        )
+      )
+    : 0;
+  const reservedModelWidthPx = hasModelLabel
+    ? Math.min(headerInfoWidth * 0.48, Math.ceil(modelCategoryLabel.length * modelFontSizePx * 0.68) + 12)
+    : 0;
+  const availableSessionWidthPx = Math.max(56, headerInfoWidth - reservedModelWidthPx);
   const sessionFontSizePx = Math.round(
     Math.max(
-      9,
+      8,
       Math.min(
-        16,
-        headerInfoWidth / Math.max(9, sessionText.length * 0.68)
-      )
-    )
-  );
-
-  const modelFontSizePx = Math.round(
-    Math.max(
-      9,
-      Math.min(
-        15,
-        (headerInfoWidth * 0.55) / Math.max(7, modelCategoryLabel.length * 0.65)
+        17,
+        availableSessionWidthPx / Math.max(4, sessionText.length * 0.66)
       )
     )
   );
@@ -678,14 +684,14 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
           </span>
           <div className={`flex justify-between items-baseline gap-2 ${isDense ? 'mt-0.5' : 'mt-0.5'} min-w-0`}>
             <span
-              className="font-black italic uppercase tracking-wider truncate leading-tight"
+              className="font-black italic uppercase tracking-wider leading-tight whitespace-nowrap shrink-0"
               style={{ color: themeColor, fontSize: `${sessionFontSizePx}px` }}
             >
-              {schedule.sessionName}
+              {sessionText}
             </span>
-            {modelCategoryLabel && (
+            {hasModelLabel && (
               <span
-                className="font-black italic uppercase tracking-wider text-zinc-400 truncate text-right leading-tight"
+                className="font-black italic uppercase tracking-wider text-zinc-400 truncate text-right leading-tight min-w-0"
                 style={{ fontSize: `${modelFontSizePx}px` }}
               >
                 {modelCategoryLabel}
@@ -728,7 +734,7 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
       <div className={`${isDense ? 'p-2' : isCompact ? 'p-2.5' : 'p-4'} bg-gradient-to-b from-zinc-900 to-zinc-950 flex-shrink-0`}>
         <div className="flex justify-between items-center gap-2 min-w-0">
           <div className="flex flex-col min-w-0 flex-shrink-0">
-            <span className={`text-zinc-500 ${isDense ? 'text-[9px] mb-0.5' : isCompact ? 'text-[10px] mb-0.5' : 'text-xs mb-1'} font-bold uppercase tracking-widest truncate`}>DÉPART PRÉ-GRILLE</span>
+            <span className={`text-zinc-500 ${isDense ? 'text-[9px] mb-0.5' : isCompact ? 'text-[10px] mb-0.5' : 'text-xs mb-1'} font-bold uppercase tracking-widest truncate`}>PRE GRILLE</span>
             <div
               className={`font-black font-mono tracking-tighter leading-none whitespace-nowrap ${isUrgent ? 'text-red-500' : 'text-white'}`}
               style={{ fontSize: `${countdownFontSizePx}px` }}
