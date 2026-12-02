@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithCustomToken, signInAnonymously } from 'firebase/auth';
 import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, addDoc, updateDoc } from 'firebase/firestore';
@@ -211,6 +211,35 @@ const useCountdown = (targetDateStr) => {
   }, [targetDateStr]);
 
   return timeLeft;
+};
+
+const useElementSize = (ref) => {
+  const [size, setSize] = useState({ width: 480, height: 360 });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setSize({ width: rect.width, height: rect.height });
+      }
+    };
+
+    update();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => update());
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [ref]);
+
+  return size;
 };
 
 // --- VUES PRINCIPALES ---
@@ -508,6 +537,8 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
 };
 
 const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density = 'normal' }) => {
+  const cardRef = useRef(null);
+  const { width: cardWidth, height: cardHeight } = useElementSize(cardRef);
   const countdown = useCountdown(schedule.preGridTime);
   const isUrgent = countdown.isUrgent;
   const hasAnomaly = (schedule.checklist || []).some((val, i) => checklistPoints[i]?.type === 'binary' && val === 'anomalie');
@@ -516,9 +547,77 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
   const isCompact = density === 'compact';
 
   const activeDrivers = [car.driverName, car.driverName2, car.driverName3].filter(Boolean);
-  const driverNames = activeDrivers.join(' / ');
-  const driverCount = activeDrivers.length;
-  
+  const driverNames = activeDrivers.join(' / ') || 'PILOTES';
+  const driverCount = Math.max(1, activeDrivers.length);
+  const modelCategoryLabel = [car.model, car.category].filter(Boolean).join(' - ');
+  const statusLabels = { red: "STANDBY", orange: "IN PROGRESS", green: "READY" };
+  const statusTextValue = statusLabels[schedule.techStatus] || "STANDBY";
+
+  // Redimensionnement automatique basé sur la taille réelle de la carte
+  const headerInfoWidth = Math.max(120, cardWidth - Math.min(130, cardWidth * 0.24));
+  const longestDriverSegment = Math.max(
+    1,
+    ...activeDrivers.map(n => n.trim().length),
+    Math.ceil(driverNames.length / (driverCount > 1 ? 1.5 : 1))
+  );
+  const driverFontSizePx = Math.round(
+    Math.max(
+      10,
+      Math.min(
+        driverCount >= 3 ? 18 : driverCount === 2 ? 22 : 28,
+        (headerInfoWidth / Math.max(8, longestDriverSegment * 0.62)) * (cardHeight < 260 ? 0.85 : 1)
+      )
+    )
+  );
+
+  const sessionText = schedule.sessionName || '';
+  const sessionFontSizePx = Math.round(
+    Math.max(
+      9,
+      Math.min(
+        16,
+        headerInfoWidth / Math.max(9, sessionText.length * 0.68)
+      )
+    )
+  );
+
+  const modelFontSizePx = Math.round(
+    Math.max(
+      9,
+      Math.min(
+        15,
+        (headerInfoWidth * 0.55) / Math.max(7, modelCategoryLabel.length * 0.65)
+      )
+    )
+  );
+
+  // Dimensionnement automatique du chrono et du badge statut pour éviter tout chevauchement
+  const countdownFontSizePx = Math.round(
+    Math.max(
+      18,
+      Math.min(
+        isDense ? 26 : isCompact ? 34 : 48,
+        cardWidth * 0.088,
+        cardHeight * 0.13
+      )
+    )
+  );
+  const estimatedCountdownWidthPx = Math.ceil(countdown.str.length * countdownFontSizePx * 0.62) + 12;
+  const availableStatusWidthPx = Math.max(64, cardWidth - estimatedCountdownWidthPx - 44);
+
+  const statusFontSizePx = Math.round(
+    Math.max(
+      9,
+      Math.min(
+        isDense ? 12 : isCompact ? 15 : 20,
+        availableStatusWidthPx / Math.max(7, statusTextValue.length * 0.72),
+        cardHeight * 0.055
+      )
+    )
+  );
+  const statusPadXPx = Math.max(6, Math.min(18, Math.round(statusFontSizePx * 0.85)));
+  const statusPadYPx = Math.max(3, Math.min(10, Math.round(statusFontSizePx * 0.42)));
+
   const drivers = [
      { photo: car.driverPhoto, x: car.driverImgPosX, y: car.driverImgPosY, fit: car.driverImgFit },
      car.driverName2 || car.driverPhoto2 ? { photo: car.driverPhoto2, x: car.driverImgPosX2, y: car.driverImgPosY2, fit: car.driverImgFit2 } : null,
@@ -531,7 +630,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
     green: "bg-green-600 border-green-400 shadow-[0_0_20px_rgba(22,163,74,0.5)]"
   };
 
-  const statusText = { red: "STANDBY", orange: "IN PROGRESS", green: "READY" };
   const hasUnreadObservation = car?.managerObservation && !car?.managerObservationRead;
 
   const carNumberClass = isDense
@@ -540,30 +638,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
       ? 'text-xl lg:text-2xl'
       : 'text-3xl lg:text-4xl';
 
-  const driverNameClass = isDense
-    ? (driverCount >= 3 ? 'text-[10px]' : driverCount === 2 ? 'text-xs' : 'text-sm')
-    : isCompact
-      ? (driverCount >= 3 ? 'text-xs' : driverCount === 2 ? 'text-sm' : 'text-base')
-      : (driverCount >= 3 ? 'text-sm md:text-base' : driverCount === 2 ? 'text-lg md:text-xl' : 'text-xl md:text-2xl');
-
-  const metaTextClass = isDense
-    ? 'text-[10px]'
-    : isCompact
-      ? 'text-[11px]'
-      : 'text-sm';
-
-  const countdownClass = isDense
-    ? 'text-xl xl:text-2xl'
-    : isCompact
-      ? 'text-2xl xl:text-3xl'
-      : 'text-4xl xl:text-5xl';
-
-  const statusBadgeClass = isDense
-    ? 'px-2 py-0.5 text-[11px]'
-    : isCompact
-      ? 'px-3 py-1 text-xs'
-      : 'px-4 py-2 text-base xl:text-lg';
-
   const gridBoxStyle = isDense
     ? { width: '36px', height: '36px', fontSize: '16px', borderColor: themeColor, fontStyle: 'normal' }
     : isCompact
@@ -571,7 +645,9 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
       : { width: '62px', height: '62px', fontSize: '28px', borderColor: themeColor, fontStyle: 'normal' };
 
   return (
-    <div className={`relative flex flex-col h-full min-h-0 bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
+    <div
+      ref={cardRef}
+      className={`relative flex flex-col h-full min-h-0 bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
       style={{ borderColor: themeColor, boxShadow: isUrgent ? `0 0 40px ${themeColor}` : `0 0 15px ${themeColor}80, inset 0 0 15px ${themeColor}30` }}
     >
       {mode === 'pilote' && countdown.isPassed && (
@@ -594,14 +670,25 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
           <span className={`${carNumberClass} font-black italic transform skew-x-12 text-white ml-2 leading-none`}>#{car.carNumber}</span>
         </div>
         <div className={`flex-1 ${isDense ? 'px-2 py-1' : isCompact ? 'px-3 py-1' : 'px-4 py-2'} flex flex-col justify-center overflow-hidden min-w-0`}>
-          <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-1 break-words ${driverNameClass}`}>
-            {driverNames || 'PILOTES'}
+          <span
+            className="font-black uppercase tracking-wider text-white leading-tight line-clamp-2 break-words"
+            style={{ fontSize: `${driverFontSizePx}px` }}
+          >
+            {driverNames}
           </span>
-          <div className={`flex justify-between items-center gap-2 ${isDense ? 'mt-0.5' : 'mt-0.5'}`}>
-            <span className={`${metaTextClass} font-black italic uppercase tracking-wider truncate`} style={{ color: themeColor }}>{schedule.sessionName}</span>
-            {(car.model || car.category) && (
-              <span className={`${metaTextClass} font-black italic uppercase tracking-wider text-zinc-400 truncate text-right`}>
-                {[car.model, car.category].filter(Boolean).join(' - ')}
+          <div className={`flex justify-between items-baseline gap-2 ${isDense ? 'mt-0.5' : 'mt-0.5'} min-w-0`}>
+            <span
+              className="font-black italic uppercase tracking-wider truncate leading-tight"
+              style={{ color: themeColor, fontSize: `${sessionFontSizePx}px` }}
+            >
+              {schedule.sessionName}
+            </span>
+            {modelCategoryLabel && (
+              <span
+                className="font-black italic uppercase tracking-wider text-zinc-400 truncate text-right leading-tight"
+                style={{ fontSize: `${modelFontSizePx}px` }}
+              >
+                {modelCategoryLabel}
               </span>
             )}
           </div>
@@ -639,16 +726,28 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
       </div>
 
       <div className={`${isDense ? 'p-2' : isCompact ? 'p-2.5' : 'p-4'} bg-gradient-to-b from-zinc-900 to-zinc-950 flex-shrink-0`}>
-        <div className="flex justify-between items-center gap-2">
-          <div className="flex flex-col min-w-0">
+        <div className="flex justify-between items-center gap-2 min-w-0">
+          <div className="flex flex-col min-w-0 flex-shrink-0">
             <span className={`text-zinc-500 ${isDense ? 'text-[9px] mb-0.5' : isCompact ? 'text-[10px] mb-0.5' : 'text-xs mb-1'} font-bold uppercase tracking-widest truncate`}>DÉPART PRÉ-GRILLE</span>
-            <div className={`${countdownClass} font-black font-mono tracking-tighter leading-none ${isUrgent ? 'text-red-500' : 'text-white'}`}>
+            <div
+              className={`font-black font-mono tracking-tighter leading-none whitespace-nowrap ${isUrgent ? 'text-red-500' : 'text-white'}`}
+              style={{ fontSize: `${countdownFontSizePx}px` }}
+            >
               {countdown.str}
             </div>
           </div>
-          <div className="flex flex-col items-end gap-1 flex-shrink-0">
-            <div className={`${statusBadgeClass} rounded-lg border-2 text-white font-black italic tracking-wider uppercase transform -skew-x-6 whitespace-nowrap ${statusStyles[schedule.techStatus]}`}>
-              {statusText[schedule.techStatus]}
+          <div className="flex flex-col items-end gap-1 min-w-0">
+            <div
+              className={`rounded-lg border-2 text-white font-black italic tracking-wider uppercase transform -skew-x-6 whitespace-nowrap leading-none ${statusStyles[schedule.techStatus]}`}
+              style={{
+                fontSize: `${statusFontSizePx}px`,
+                paddingLeft: `${statusPadXPx}px`,
+                paddingRight: `${statusPadXPx}px`,
+                paddingTop: `${statusPadYPx}px`,
+                paddingBottom: `${statusPadYPx}px`,
+              }}
+            >
+              {statusTextValue}
             </div>
             {mode === 'meca' && hasUnreadObservation && (
               <div className={`bg-yellow-500 text-black font-black italic ${isDense ? 'px-1.5 py-0.5 text-[9px] border' : 'px-2.5 py-0.5 text-xs border-2'} rounded-md shadow-[0_0_15px_rgba(234,179,8,0.9)] animate-pulse border-black flex items-center gap-1 uppercase whitespace-nowrap`}>
