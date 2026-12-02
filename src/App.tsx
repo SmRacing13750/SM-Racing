@@ -554,7 +554,7 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
   const statusTextValue = statusLabels[schedule.techStatus] || "STANDBY";
 
   // Redimensionnement automatique basé sur la taille réelle de la carte
-  const headerInfoWidth = Math.max(120, cardWidth - Math.min(130, cardWidth * 0.24));
+  const headerInfoWidth = Math.max(100, cardWidth - Math.min(120, cardWidth * 0.22));
   const longestDriverSegment = Math.max(
     1,
     ...activeDrivers.map(n => n.trim().length),
@@ -575,24 +575,24 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
   const modelFontSizePx = hasModelLabel
     ? Math.round(
         Math.max(
-          8,
+          7,
           Math.min(
-            14,
-            (headerInfoWidth * 0.42) / Math.max(6, modelCategoryLabel.length * 0.66)
+            13,
+            (headerInfoWidth * 0.34) / Math.max(5, modelCategoryLabel.length * 0.64)
           )
         )
       )
     : 0;
   const reservedModelWidthPx = hasModelLabel
-    ? Math.min(headerInfoWidth * 0.48, Math.ceil(modelCategoryLabel.length * modelFontSizePx * 0.68) + 12)
+    ? Math.min(headerInfoWidth * 0.38, Math.ceil(modelCategoryLabel.length * modelFontSizePx * 0.65) + 8)
     : 0;
-  const availableSessionWidthPx = Math.max(56, headerInfoWidth - reservedModelWidthPx);
+  const availableSessionWidthPx = Math.max(48, headerInfoWidth - reservedModelWidthPx - 8);
   const sessionFontSizePx = Math.round(
     Math.max(
-      8,
+      7,
       Math.min(
         17,
-        availableSessionWidthPx / Math.max(4, sessionText.length * 0.66)
+        availableSessionWidthPx / Math.max(3, sessionText.length * 0.58)
       )
     )
   );
@@ -682,9 +682,9 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
           >
             {driverNames}
           </span>
-          <div className={`flex justify-between items-baseline gap-2 ${isDense ? 'mt-0.5' : 'mt-0.5'} min-w-0`}>
+          <div className={`flex justify-between items-baseline gap-1.5 ${isDense ? 'mt-0.5' : 'mt-0.5'} min-w-0`}>
             <span
-              className="font-black italic uppercase tracking-wider leading-tight whitespace-nowrap shrink-0"
+              className="font-black italic uppercase tracking-tight leading-tight whitespace-nowrap shrink-0"
               style={{ color: themeColor, fontSize: `${sessionFontSizePx}px` }}
             >
               {sessionText}
