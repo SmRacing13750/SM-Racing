@@ -344,28 +344,58 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   const sponsorCount = sponsorList.length;
   const hasSponsors = sponsorCount > 0;
 
-  const sponsorBannerHeightPx =
-    sponsorCount <= 4 ? 116 : sponsorCount <= 8 ? 104 : 92;
-  const sponsorLogoHeightPx =
-    sponsorCount <= 4 ? 76 : sponsorCount <= 8 ? 64 : 52;
+  const cardCount = displayedSchedules.length;
+  const isDenseLayout = cardCount > 4;
+  const isUltraDenseLayout = cardCount > 6;
+
+  // Ajuste légèrement la hauteur de l'en-tête et du bandeau quand il y a beaucoup de voitures (5 à 10)
+  const sponsorBannerHeightPx = isUltraDenseLayout
+    ? (sponsorCount <= 6 ? 78 : 70)
+    : sponsorCount <= 4
+      ? 110
+      : sponsorCount <= 8
+        ? 98
+        : 86;
+
+  const sponsorLogoHeightPx = isUltraDenseLayout
+    ? Math.round(sponsorBannerHeightPx * 0.68)
+    : sponsorCount <= 4
+      ? 72
+      : sponsorCount <= 8
+        ? 60
+        : 48;
+
   const sponsorGapPx =
     sponsorCount <= 4 ? 32 : sponsorCount <= 8 ? 20 : 12;
 
   const navOffsetPx = isKioskMode ? 0 : 68;
-  const totalBottomReservedPx = navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24);
+  const totalBottomReservedPx = navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 10 : 14);
+
+  // Grille responsive et auto-adaptative de 1 jusqu'à 10 voitures sur un seul écran TV
+  const getGridLayoutClasses = (count) => {
+    if (count <= 1) return 'grid-cols-1 max-w-2xl mx-auto w-full lg:grid-rows-1';
+    if (count === 2) return 'grid-cols-1 md:grid-cols-2 lg:grid-rows-1';
+    if (count === 3) return 'grid-cols-1 md:grid-cols-3 lg:grid-rows-1';
+    if (count === 4) return 'grid-cols-1 md:grid-cols-2 lg:grid-rows-2';
+    if (count <= 6) return 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2';
+    if (count <= 8) return 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2';
+    return 'grid-cols-1 md:grid-cols-2 lg:grid-cols-5 lg:grid-rows-2';
+  };
+
+  const densityMode = cardCount >= 7 ? 'dense' : cardCount >= 5 ? 'compact' : 'normal';
 
   return (
     <div
-      className="min-h-screen text-white p-6 relative"
+      className={`min-h-screen lg:h-screen lg:overflow-hidden flex flex-col text-white ${isUltraDenseLayout ? 'p-3 lg:px-5 lg:pt-3' : 'p-4 lg:px-6 lg:pt-4'} relative`}
       style={{ ...bgStyle, paddingBottom: `${totalBottomReservedPx}px` }}
     >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,700;0,900&family=Montserrat:ital,wght@0,400;0,700;0,900&family=Oswald:wght@400;700&family=Rajdhani:wght@400;700&family=Teko:wght@400;700&display=swap');
       `}</style>
       
-      <div className="fixed left-6 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24)}px` }}>{renderLogo('bottom-left', 'h-24 md:h-32 object-contain')}</div>
-      <div className="fixed left-1/2 transform -translate-x-1/2 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24)}px` }}>{renderLogo('bottom-center', 'h-24 md:h-32 object-contain')}</div>
-      <div className="fixed right-6 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24)}px` }}>{renderLogo('bottom-right', 'h-24 md:h-32 object-contain')}</div>
+      <div className="fixed left-6 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 12 : 20)}px` }}>{renderLogo('bottom-left', 'h-20 md:h-28 object-contain')}</div>
+      <div className="fixed left-1/2 transform -translate-x-1/2 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 12 : 20)}px` }}>{renderLogo('bottom-center', 'h-20 md:h-28 object-contain')}</div>
+      <div className="fixed right-6 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 12 : 20)}px` }}>{renderLogo('bottom-right', 'h-20 md:h-28 object-contain')}</div>
 
       {hasSponsors && (
         <div
@@ -403,22 +433,22 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
         </div>
       )}
 
-      <div className="flex justify-between items-center mb-8 border-b-2 pb-4" style={{ borderColor: themeColor }}>
-        <div className="flex items-center gap-6">
-          {renderLogo('header-left', 'h-20 md:h-24 object-contain')}
+      <div className={`flex justify-between items-center border-b-2 flex-shrink-0 ${isUltraDenseLayout ? 'mb-2.5 pb-2' : 'mb-4 pb-3'}`} style={{ borderColor: themeColor }}>
+        <div className="flex items-center gap-4">
+          {renderLogo('header-left', isUltraDenseLayout ? 'h-12 md:h-14 object-contain' : 'h-16 md:h-20 object-contain')}
           <div className="flex flex-col">
-            <h1 className="text-6xl font-black tracking-tighter italic text-white uppercase" style={{ textShadow: `0 0 15px ${themeGlow}` }}>
+            <h1 className={`${isUltraDenseLayout ? 'text-3xl md:text-4xl' : 'text-4xl md:text-5xl'} font-black tracking-tighter italic text-white uppercase leading-none`} style={{ textShadow: `0 0 15px ${themeGlow}` }}>
               {settings?.tvTitle || "SM RACING"}
             </h1>
-            <span className="text-2xl uppercase tracking-widest font-bold mt-1" style={{ color: themeColor }}>
+            <span className={`${isUltraDenseLayout ? 'text-sm md:text-base' : 'text-lg md:text-xl'} uppercase tracking-widest font-bold mt-0.5 leading-none`} style={{ color: themeColor }}>
               {settings?.tvSubtitle || "LIVE MONITORING"}
             </span>
           </div>
         </div>
         
-        <div className="flex items-center gap-4 flex-wrap justify-end">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2 flex items-center shadow-xl">
-            <Car size={20} className="mr-2" style={{ color: themeColor }} />
+        <div className="flex items-center gap-3 flex-wrap justify-end">
+          <div className={`bg-zinc-900 border border-zinc-700 rounded-xl flex items-center shadow-xl ${isUltraDenseLayout ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'}`}>
+            <Car size={isUltraDenseLayout ? 16 : 20} className="mr-2" style={{ color: themeColor }} />
             <select 
               value={tvCarFilter} 
               onChange={(e) => setTvCarFilter(e.target.value)}
@@ -433,14 +463,14 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
             <div className="bg-zinc-900 border border-zinc-700 rounded-xl p-1 flex shadow-xl pointer-events-auto">
               <button 
                 onClick={() => setMode('pilote')}
-                className={`px-6 py-2 rounded-lg font-black italic tracking-wider transition-colors ${mode === 'pilote' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                className={`${isUltraDenseLayout ? 'px-4 py-1.5 text-xs' : 'px-5 py-2 text-sm'} rounded-lg font-black italic tracking-wider transition-colors ${mode === 'pilote' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
                 style={{ backgroundColor: mode === 'pilote' ? themeColor : 'transparent' }}
               >
                 PILOTE
               </button>
               <button 
                 onClick={() => setMode('meca')}
-                className={`px-6 py-2 rounded-lg font-black italic tracking-wider transition-colors ${mode === 'meca' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                className={`${isUltraDenseLayout ? 'px-4 py-1.5 text-xs' : 'px-5 py-2 text-sm'} rounded-lg font-black italic tracking-wider transition-colors ${mode === 'meca' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
                 style={{ backgroundColor: mode === 'meca' ? themeColor : 'transparent' }}
               >
                 ZONE MECA
@@ -448,19 +478,29 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
             </div>
           )}
 
-          <div className="bg-zinc-900/80 border border-zinc-700 px-6 py-3 rounded-xl flex items-center gap-4 shadow-xl pointer-events-auto">
-             <Clock className="w-8 h-8" style={{ color: themeColor }} />
-             <div className="text-3xl font-mono font-bold">{new Date(nowTime).toLocaleTimeString()}</div>
+          <div className={`bg-zinc-900/80 border border-zinc-700 rounded-xl flex items-center gap-3 shadow-xl pointer-events-auto ${isUltraDenseLayout ? 'px-4 py-1.5' : 'px-5 py-2'}`}>
+             <Clock className={isUltraDenseLayout ? 'w-5 h-5' : 'w-7 h-7'} style={{ color: themeColor }} />
+             <div className={`${isUltraDenseLayout ? 'text-xl' : 'text-2xl md:text-3xl'} font-mono font-bold leading-none`}>{new Date(nowTime).toLocaleTimeString()}</div>
           </div>
-          {renderLogo('header-right', 'h-20 md:h-24 object-contain')}
+          {renderLogo('header-right', isUltraDenseLayout ? 'h-12 md:h-14 object-contain' : 'h-16 md:h-20 object-contain')}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+      <div className={`grid ${getGridLayoutClasses(cardCount)} ${isUltraDenseLayout ? 'gap-2.5' : isDenseLayout ? 'gap-4' : 'gap-6'} flex-1 min-h-0`}>
         {displayedSchedules.map(schedule => {
           const car = cars.find(c => c.id === schedule.carId);
           if (!car) return null;
-          return <MonitorCard key={schedule.id} schedule={schedule} car={car} mode={mode} themeColor={themeColor} checklistPoints={checklistPoints} />;
+          return (
+            <MonitorCard
+              key={schedule.id}
+              schedule={schedule}
+              car={car}
+              mode={mode}
+              themeColor={themeColor}
+              checklistPoints={checklistPoints}
+              density={densityMode}
+            />
+          );
         })}
         {displayedSchedules.length === 0 && (
           <div className="col-span-full flex flex-col items-center justify-center py-20 min-h-[50vh]">
@@ -478,11 +518,14 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   );
 };
 
-const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
+const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density = 'normal' }) => {
   const countdown = useCountdown(schedule.preGridTime);
   const isUrgent = countdown.isUrgent;
   const hasAnomaly = (schedule.checklist || []).some((val, i) => checklistPoints[i]?.type === 'binary' && val === 'anomalie');
   
+  const isDense = density === 'dense';
+  const isCompact = density === 'compact';
+
   const activeDrivers = [car.driverName, car.driverName2, car.driverName3].filter(Boolean);
   const driverNames = activeDrivers.join(' / ');
   const driverCount = activeDrivers.length;
@@ -502,37 +545,75 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
   const statusText = { red: "STANDBY", orange: "IN PROGRESS", green: "READY" };
   const hasUnreadObservation = car?.managerObservation && !car?.managerObservationRead;
 
+  // Tailles adaptées automatiquement selon la densité (1-4, 5-6, ou 7-10 voitures)
+  const carNumberClass = isDense
+    ? 'text-xl lg:text-2xl'
+    : isCompact
+      ? 'text-2xl lg:text-3xl'
+      : 'text-3xl lg:text-4xl';
+
+  const driverNameClass = isDense
+    ? (driverCount >= 3 ? 'text-[10px]' : driverCount === 2 ? 'text-xs' : 'text-sm')
+    : isCompact
+      ? (driverCount >= 3 ? 'text-xs' : driverCount === 2 ? 'text-sm' : 'text-base lg:text-lg')
+      : (driverCount >= 3 ? 'text-sm md:text-base' : driverCount === 2 ? 'text-lg md:text-xl' : 'text-xl md:text-2xl');
+
+  const metaTextClass = isDense
+    ? 'text-[10px]'
+    : isCompact
+      ? 'text-xs'
+      : 'text-sm';
+
+  const countdownClass = isDense
+    ? 'text-2xl xl:text-3xl'
+    : isCompact
+      ? 'text-3xl xl:text-4xl'
+      : 'text-5xl xl:text-6xl';
+
+  const statusBadgeClass = isDense
+    ? 'px-2.5 py-1 text-xs'
+    : isCompact
+      ? 'px-3.5 py-1.5 text-sm'
+      : 'px-5 py-2.5 text-lg xl:text-xl';
+
+  const gridBoxStyle = isDense
+    ? { width: '40px', height: '40px', fontSize: '18px', borderColor: themeColor, fontStyle: 'normal' }
+    : isCompact
+      ? { width: '52px', height: '52px', fontSize: '24px', borderColor: themeColor, fontStyle: 'normal' }
+      : { width: '68px', height: '68px', fontSize: '30px', borderColor: themeColor, fontStyle: 'normal' };
+
   return (
-    <div className={`relative flex flex-col bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
+    <div className={`relative flex flex-col h-full min-h-0 bg-zinc-950 rounded-xl overflow-hidden border-2 transition-all duration-300 ${isUrgent ? 'ring-4 animate-pulse' : ''}`}
       style={{ borderColor: themeColor, boxShadow: isUrgent ? `0 0 40px ${themeColor}` : `0 0 15px ${themeColor}80, inset 0 0 15px ${themeColor}30` }}
     >
       {mode === 'pilote' && countdown.isPassed && (
         <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-50 animate-pulse backdrop-blur-sm">
-          <div className="text-7xl mb-4">🏁</div>
-          <div className="text-5xl font-black italic tracking-tighter text-white uppercase text-center leading-none" style={{ textShadow: `0 0 20px ${themeColor}, 0 0 40px ${themeColor}` }}>
+          <div className={isDense ? 'text-4xl mb-2' : isCompact ? 'text-5xl mb-3' : 'text-7xl mb-4'}>🏁</div>
+          <div className={`${isDense ? 'text-2xl' : isCompact ? 'text-4xl' : 'text-5xl'} font-black italic tracking-tighter text-white uppercase text-center leading-none`} style={{ textShadow: `0 0 20px ${themeColor}, 0 0 40px ${themeColor}` }}>
             RACE<br/>TIME
           </div>
         </div>
       )}
 
       {mode === 'meca' && hasAnomaly && (
-        <div className="absolute top-[40%] left-[-10%] w-[120%] bg-red-600/95 text-white text-center font-black italic text-3xl py-3 transform -rotate-12 shadow-[0_0_40px_rgba(220,38,38,0.8)] border-y-4 border-black z-40 backdrop-blur-md pointer-events-none">
+        <div className={`absolute top-[40%] left-[-10%] w-[120%] bg-red-600/95 text-white text-center font-black italic ${isDense ? 'text-sm py-1 border-y-2' : isCompact ? 'text-xl py-2 border-y-2' : 'text-3xl py-3 border-y-4'} transform -rotate-12 shadow-[0_0_40px_rgba(220,38,38,0.8)] border-black z-40 backdrop-blur-md pointer-events-none`}>
           ⚠️ ANOMALIE DÉTECTÉE ⚠️
         </div>
       )}
 
-      <div className="flex bg-zinc-900 border-b border-zinc-800">
-        <div className="px-6 py-2 flex items-center justify-center transform -skew-x-12 -ml-2 border-r-4 border-black shadow-lg z-10" style={{ backgroundColor: themeColor }}>
-          <span className="text-4xl font-black italic transform skew-x-12 text-white ml-2">#{car.carNumber}</span>
+      {/* En-tête de la carte */}
+      <div className="flex bg-zinc-900 border-b border-zinc-800 flex-shrink-0">
+        <div className={`${isDense ? 'px-3 py-1 border-r-2' : isCompact ? 'px-4 py-1.5 border-r-2' : 'px-6 py-2 border-r-4'} flex items-center justify-center transform -skew-x-12 -ml-2 border-black shadow-lg z-10`} style={{ backgroundColor: themeColor }}>
+          <span className={`${carNumberClass} font-black italic transform skew-x-12 text-white ml-2 leading-none`}>#{car.carNumber}</span>
         </div>
-        <div className="flex-1 px-4 py-2 flex flex-col justify-center overflow-hidden">
-          <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-3 break-words ${driverCount === 3 ? 'text-sm md:text-base' : driverCount === 2 ? 'text-lg md:text-xl' : 'text-xl md:text-2xl'}`}>
+        <div className={`flex-1 ${isDense ? 'px-2.5 py-1' : isCompact ? 'px-3 py-1.5' : 'px-4 py-2'} flex flex-col justify-center overflow-hidden min-w-0`}>
+          <span className={`font-black uppercase tracking-wider text-white leading-tight ${isDense ? 'line-clamp-1' : 'line-clamp-2'} break-words ${driverNameClass}`}>
             {driverNames || 'PILOTES'}
           </span>
-          <div className="flex justify-between items-center mt-1">
-            <span className="text-sm font-black italic uppercase tracking-widest" style={{ color: themeColor }}>{schedule.sessionName}</span>
+          <div className={`flex justify-between items-center gap-2 ${isDense ? 'mt-0.5' : 'mt-1'}`}>
+            <span className={`${metaTextClass} font-black italic uppercase tracking-wider truncate`} style={{ color: themeColor }}>{schedule.sessionName}</span>
             {(car.model || car.category) && (
-              <span className="text-sm font-black italic uppercase tracking-widest text-zinc-400">
+              <span className={`${metaTextClass} font-black italic uppercase tracking-wider text-zinc-400 truncate text-right`}>
                 {[car.model, car.category].filter(Boolean).join(' - ')}
               </span>
             )}
@@ -540,18 +621,19 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
         </div>
       </div>
 
-      <div className="flex h-56 relative bg-black border-b border-zinc-800">
-        <div className="w-1/2 h-full border-r-4 border-zinc-900 relative overflow-hidden bg-zinc-900">
+      {/* Zone visuelle Voiture + Pilote(s) : s'adapte automatiquement à la hauteur disponible */}
+      <div className={`flex relative bg-black border-b border-zinc-800 flex-1 ${isDense ? 'min-h-[64px]' : isCompact ? 'min-h-[96px]' : 'min-h-[140px]'} overflow-hidden`}>
+        <div className="w-1/2 h-full border-r-2 border-zinc-900 relative overflow-hidden bg-zinc-900">
            {car.carPhoto ? (
              <img src={car.carPhoto} alt="Car" className="w-full h-full" style={{ objectPosition: car.carImgPosX !== undefined ? `${car.carImgPosX}% ${car.carImgPosY}%` : (car.carImgPos || 'center'), objectFit: car.carImgFit || 'cover' }} />
            ) : (
-             <div className="w-full h-full flex items-center justify-center text-zinc-800"><Car size={60}/></div>
+             <div className="w-full h-full flex items-center justify-center text-zinc-800"><Car size={isDense ? 30 : isCompact ? 42 : 60}/></div>
            )}
            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
         </div>
         
         {schedule.gridPosition && (
-           <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-4 rounded-lg" style={{ width: '70px', height: '70px', fontSize: '32px', borderColor: themeColor, fontStyle: 'normal' }}>
+           <div className={`absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] ${isDense ? 'border-2' : 'border-4'} rounded-lg`} style={gridBoxStyle}>
              {schedule.gridPosition}
            </div>
         )}
@@ -562,7 +644,7 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
                {d.photo ? (
                  <img src={d.photo} alt={`Driver ${i+1}`} className="w-full h-full" style={{ objectPosition: d.x !== undefined ? `${d.x}% ${d.y}%` : 'center', objectFit: d.fit || 'cover' }} />
                ) : (
-                 <div className="w-full h-full flex items-center justify-center text-zinc-800"><User size={60}/></div>
+                 <div className="w-full h-full flex items-center justify-center text-zinc-800"><User size={isDense ? 30 : isCompact ? 42 : 60}/></div>
                )}
                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
              </div>
@@ -570,34 +652,35 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
         </div>
       </div>
 
-      <div className="p-5 bg-gradient-to-b from-zinc-900 to-zinc-950">
-        <div className="flex justify-between items-center mb-2">
-          <div className="flex flex-col">
-            <span className="text-zinc-500 text-sm font-bold uppercase tracking-widest mb-1">DÉPART PRÉ-GRILLE</span>
-            <div className={`text-6xl font-black font-mono tracking-tighter leading-none ${isUrgent ? 'text-red-500' : 'text-white'}`}>
+      {/* Pied de carte : Décompte, Statut & Avancement Technique Méca */}
+      <div className={`${isDense ? 'p-2.5' : isCompact ? 'p-3.5' : 'p-5'} bg-gradient-to-b from-zinc-900 to-zinc-950 flex-shrink-0`}>
+        <div className="flex justify-between items-center gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className={`text-zinc-500 ${isDense ? 'text-[10px] mb-0.5' : isCompact ? 'text-xs mb-0.5' : 'text-sm mb-1'} font-bold uppercase tracking-widest truncate`}>DÉPART PRÉ-GRILLE</span>
+            <div className={`${countdownClass} font-black font-mono tracking-tighter leading-none ${isUrgent ? 'text-red-500' : 'text-white'}`}>
               {countdown.str}
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <div className={`px-5 py-3 rounded-lg border-2 text-white font-black italic tracking-wider text-xl uppercase transform -skew-x-6 ${statusStyles[schedule.techStatus]}`}>
+          <div className="flex flex-col items-end gap-1 flex-shrink-0">
+            <div className={`${statusBadgeClass} rounded-lg border-2 text-white font-black italic tracking-wider uppercase transform -skew-x-6 whitespace-nowrap ${statusStyles[schedule.techStatus]}`}>
               {statusText[schedule.techStatus]}
             </div>
             {mode === 'meca' && hasUnreadObservation && (
-              <div className="bg-yellow-500 text-black font-black italic px-3 py-1 rounded-md shadow-[0_0_15px_rgba(234,179,8,0.9)] animate-pulse border-2 border-black flex items-center gap-1 text-sm uppercase">
-                <AlertTriangle size={16} /> INFOS TEAM
+              <div className={`bg-yellow-500 text-black font-black italic ${isDense ? 'px-1.5 py-0.5 text-[10px] border' : 'px-3 py-1 text-xs border-2'} rounded-md shadow-[0_0_15px_rgba(234,179,8,0.9)] animate-pulse border-black flex items-center gap-1 uppercase whitespace-nowrap`}>
+                <AlertTriangle size={isDense ? 11 : 14} /> INFOS TEAM
               </div>
             )}
           </div>
         </div>
 
         {mode === 'meca' && (
-          <div className="mt-6 pt-4 border-t border-zinc-800/80">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-black text-zinc-400 uppercase tracking-widest flex items-center gap-2">
-                <Wrench size={14}/> 
-                {schedule.currentMechanic ? <span className="text-orange-400">EN COURS : {schedule.currentMechanic}</span> : "AVANCEMENT TECHNIQUE"}
+          <div className={`${isDense ? 'mt-2 pt-1.5' : isCompact ? 'mt-3 pt-2.5' : 'mt-5 pt-4'} border-t border-zinc-800/80`}>
+            <div className={`flex justify-between items-center gap-2 ${isDense ? 'mb-1' : 'mb-1.5'}`}>
+              <span className={`${isDense ? 'text-[10px]' : 'text-xs'} font-black text-zinc-400 uppercase tracking-wider flex items-center gap-1.5 truncate`}>
+                <Wrench size={isDense ? 11 : 14} className="flex-shrink-0"/> 
+                {schedule.currentMechanic ? <span className="text-orange-400 truncate">EN COURS : {schedule.currentMechanic}</span> : <span className="truncate">AVANCEMENT TECHNIQUE</span>}
               </span>
-              <span className="text-sm font-black text-white bg-zinc-800 px-2 py-1 rounded">
+              <span className={`${isDense ? 'text-[10px] px-1.5 py-0.5' : 'text-xs px-2 py-0.5'} font-black text-white bg-zinc-800 rounded flex-shrink-0`}>
                 {(schedule.checklist || []).filter((c, i) => {
                    const type = checklistPoints[i]?.type || 'binary';
                    if (type === 'binary') return c === 'conforme' || c === 'anomalie';
@@ -605,7 +688,7 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints }) => {
                 }).length || 0} / {checklistPoints.length}
               </span>
             </div>
-            <div className="flex gap-1 h-3 mt-2 bg-zinc-950 p-1 rounded-sm border border-zinc-800">
+            <div className={`flex gap-1 ${isDense ? 'h-2 p-0.5' : 'h-2.5 p-0.5'} bg-zinc-950 rounded-sm border border-zinc-800`}>
               {(schedule.checklist || []).slice(0, checklistPoints.length).map((status, i) => {
                 const type = checklistPoints[i]?.type || 'binary';
                 let bgClass = 'bg-zinc-800';
