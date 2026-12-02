@@ -255,12 +255,11 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   Object.entries(schedulesByCar).forEach(([carId, carSchedules]) => {
     let active = carSchedules.find(s => {
         if (s.trackTime) return new Date(s.trackTime).getTime() > nowTime;
-        if (s.preGridTime) return new Date(s.preGridTime).getTime() + (60 * 60 * 1000) > nowTime; // Tolérance d'1h si heure de piste non renseignée
+        if (s.preGridTime) return new Date(s.preGridTime).getTime() + (60 * 60 * 1000) > nowTime;
         return false; 
     });
     
     if (!active) {
-        // Calcul de l'heure de fin de la dernière session programmée terminée
         let lastFinishedTime = 0;
         carSchedules.forEach(s => {
             if (s.trackTime || s.preGridTime) {
@@ -273,7 +272,6 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
             }
         });
 
-        // Ne prend en compte que les maintenances créées APRÈS la fin de la dernière session
         const postSessionMaintenances = carSchedules.filter(s => 
             !s.trackTime && !s.preGridTime && (lastFinishedTime === 0 || (s.createdAt || 0) > lastFinishedTime)
         );
@@ -281,7 +279,6 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
         if (postSessionMaintenances.length > 0) {
             active = postSessionMaintenances[postSessionMaintenances.length - 1];
         } else {
-            // Bascule automatiquement sur MAINTENANCE en statut STANDBY (rouge)
             active = {
                 id: `standby-maint-${carId}`,
                 carId: carId,
@@ -348,7 +345,6 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   const isDenseLayout = cardCount > 4;
   const isUltraDenseLayout = cardCount > 6;
 
-  // Ajuste légèrement la hauteur de l'en-tête et du bandeau quand il y a beaucoup de voitures (5 à 10)
   const sponsorBannerHeightPx = isUltraDenseLayout
     ? (sponsorCount <= 6 ? 78 : 70)
     : sponsorCount <= 4
@@ -386,7 +382,7 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
 
   return (
     <div
-      className={`min-h-screen lg:h-screen lg:overflow-hidden flex flex-col text-white ${isUltraDenseLayout ? 'p-3 lg:px-5 lg:pt-3' : 'p-4 lg:px-6 lg:pt-4'} relative`}
+      className={`min-h-full lg:h-full lg:overflow-hidden flex flex-col text-white ${isUltraDenseLayout ? 'p-3 lg:px-5 lg:pt-3' : 'p-4 lg:px-6 lg:pt-4'} relative`}
       style={{ ...bgStyle, paddingBottom: `${totalBottomReservedPx}px` }}
     >
       <style>{`
@@ -545,7 +541,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
   const statusText = { red: "STANDBY", orange: "IN PROGRESS", green: "READY" };
   const hasUnreadObservation = car?.managerObservation && !car?.managerObservationRead;
 
-  // Tailles adaptées automatiquement selon la densité (1-4, 5-6, ou 7-10 voitures)
   const carNumberClass = isDense
     ? 'text-xl lg:text-2xl'
     : isCompact
@@ -601,7 +596,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
         </div>
       )}
 
-      {/* En-tête de la carte */}
       <div className="flex bg-zinc-900 border-b border-zinc-800 flex-shrink-0">
         <div className={`${isDense ? 'px-3 py-1 border-r-2' : isCompact ? 'px-4 py-1.5 border-r-2' : 'px-6 py-2 border-r-4'} flex items-center justify-center transform -skew-x-12 -ml-2 border-black shadow-lg z-10`} style={{ backgroundColor: themeColor }}>
           <span className={`${carNumberClass} font-black italic transform skew-x-12 text-white ml-2 leading-none`}>#{car.carNumber}</span>
@@ -621,7 +615,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
         </div>
       </div>
 
-      {/* Zone visuelle Voiture + Pilote(s) : s'adapte automatiquement à la hauteur disponible */}
       <div className={`flex relative bg-black border-b border-zinc-800 flex-1 ${isDense ? 'min-h-[64px]' : isCompact ? 'min-h-[96px]' : 'min-h-[140px]'} overflow-hidden`}>
         <div className="w-1/2 h-full border-r-2 border-zinc-900 relative overflow-hidden bg-zinc-900">
            {car.carPhoto ? (
@@ -652,7 +645,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
         </div>
       </div>
 
-      {/* Pied de carte : Décompte, Statut & Avancement Technique Méca */}
       <div className={`${isDense ? 'p-2.5' : isCompact ? 'p-3.5' : 'p-5'} bg-gradient-to-b from-zinc-900 to-zinc-950 flex-shrink-0`}>
         <div className="flex justify-between items-center gap-2">
           <div className="flex flex-col min-w-0">
@@ -1339,7 +1331,6 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
           
           const visibleSchedules = carSchedules.filter(s => {
              const isMaintenance = !s.trackTime && !s.preGridTime;
-             // Cache les Maintenances une fois qu'elles sont validées (vertes) pour ne pas polluer l'écran du mécano
              return !isMaintenance || s.techStatus !== 'green';
           });
 
@@ -1363,7 +1354,6 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
                 </div>
               ))}
               
-              {/* Bouton de création permanente d'un contrôle vierge */}
               <div onClick={() => handleSelectNoSession(car)} className="bg-zinc-900/40 p-4 rounded-xl border border-zinc-800 border-dashed flex items-center justify-between shadow-lg cursor-pointer hover:border-zinc-500 active:bg-zinc-800 transition-colors">
                  <div className="flex items-center gap-4">
                    <div className="text-xl font-black text-zinc-600 bg-zinc-900 px-3 py-1 rounded transform -skew-x-12">#{car.carNumber}</div>
@@ -1562,7 +1552,6 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
     updateSettings({ sponsors: currentSponsors.filter(s => s.id !== id) });
   };
 
-  // Déplace un point de contrôle de la checklist vers une nouvelle position
   const moveChecklistPointTo = (fromIndex, toIndex) => {
     if (toIndex < 0 || toIndex >= checklistPoints.length || fromIndex === toIndex) return;
     const newChecklist = [...checklistPoints];
@@ -1927,7 +1916,6 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
                   </div>
                   
-                  {/* Faux carré de position sur la grille pour aider au cadrage */}
                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-4 rounded-lg pointer-events-none" style={{ width: '70px', height: '70px', fontSize: '32px', borderColor: settings?.themeColor || '#dc2626', fontStyle: 'normal' }}>
                     P1
                   </div>
@@ -2498,8 +2486,32 @@ export default function App() {
 
   const [authMechanic, setAuthMechanic] = useState(null);
 
-  const isKioskMode = typeof window !== 'undefined' && 
-    (new URLSearchParams(window.location.search).get('kiosk') === 'true' || localStorage.getItem('kiosk_mode') === 'true');
+  const [isKioskMode, setIsKioskMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const paramKiosk = new URLSearchParams(window.location.search).get('kiosk') === 'true';
+    try {
+      if (paramKiosk) {
+        localStorage.setItem('kiosk_mode', 'true');
+        return true;
+      }
+      return localStorage.getItem('kiosk_mode') === 'true';
+    } catch {
+      return paramKiosk;
+    }
+  });
+
+  useEffect(() => {
+    const paramKiosk = new URLSearchParams(window.location.search).get('kiosk') === 'true';
+    if (paramKiosk) {
+      setIsKioskMode(true);
+      setActiveTab('tv');
+      try {
+        localStorage.setItem('kiosk_mode', 'true');
+      } catch {
+        // Ignorer si le stockage local est bloqué sur le navigateur TV
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -2580,8 +2592,8 @@ export default function App() {
   if (loading) return <div className="min-h-screen bg-black text-red-600 flex items-center justify-center font-black italic text-4xl animate-pulse">SM RACING...</div>;
 
   return (
-    <div className="font-sans selection:bg-red-600 selection:text-white bg-black min-h-screen text-white flex flex-col overflow-hidden">
-      <div className="flex-grow relative overflow-y-auto h-full">
+    <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen w-screen text-white flex flex-col overflow-hidden">
+      <div className="flex-1 relative overflow-y-auto min-h-0">
         {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} />}
         {activeTab === 'mechanic' && <MechanicView cars={cars} schedules={schedules} mechanics={mechanics} updateSchedule={updateSchedule} addSchedule={addSchedule} updateCar={updateCar} checklistPoints={checklistPoints} customSetupFields={customSetupFields} authMechanic={authMechanic} setAuthMechanic={setAuthMechanic} settings={settings} />}
         {activeTab === 'manager' && <ManagerView cars={cars} updateCar={updateCar} />}
