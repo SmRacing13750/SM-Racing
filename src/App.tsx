@@ -215,7 +215,7 @@ const useCountdown = (targetDateStr) => {
 
 // --- VUES PRINCIPALES ---
 
-const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechanic }) => {
+const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechanic, isKioskMode }) => {
   const [mode, setMode] = useState('pilote'); 
   const [nowTime, setNowTime] = useState(Date.now());
   const [tvCarFilter, setTvCarFilter] = useState('all');
@@ -339,21 +339,65 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
     );
   };
 
+  // Calcul dynamique des proportions et de la hauteur du bandeau selon le nombre de sponsors
+  const sponsorList = (settings?.sponsors || []).filter(s => Boolean(s?.image));
+  const sponsorCount = sponsorList.length;
+  const hasSponsors = sponsorCount > 0;
+
+  const sponsorBannerHeightPx =
+    sponsorCount <= 4 ? 116 : sponsorCount <= 8 ? 104 : 92;
+  const sponsorLogoHeightPx =
+    sponsorCount <= 4 ? 76 : sponsorCount <= 8 ? 64 : 52;
+  const sponsorGapPx =
+    sponsorCount <= 4 ? 32 : sponsorCount <= 8 ? 20 : 12;
+
+  const navOffsetPx = isKioskMode ? 0 : 68;
+  const totalBottomReservedPx = navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24);
+
   return (
-    <div className={`min-h-screen text-white p-6 ${settings?.sponsors?.length > 0 ? 'pb-48' : 'pb-24'} relative`} style={bgStyle}>
+    <div
+      className="min-h-screen text-white p-6 relative"
+      style={{ ...bgStyle, paddingBottom: `${totalBottomReservedPx}px` }}
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,700;0,900&family=Montserrat:ital,wght@0,400;0,700;0,900&family=Oswald:wght@400;700&family=Rajdhani:wght@400;700&family=Teko:wght@400;700&display=swap');
       `}</style>
       
-      <div className="fixed bottom-40 left-6 pointer-events-none z-50">{renderLogo('bottom-left', 'h-24 md:h-32 object-contain')}</div>
-      <div className="fixed bottom-40 left-1/2 transform -translate-x-1/2 pointer-events-none z-50">{renderLogo('bottom-center', 'h-24 md:h-32 object-contain')}</div>
-      <div className="fixed bottom-40 right-6 pointer-events-none z-50">{renderLogo('bottom-right', 'h-24 md:h-32 object-contain')}</div>
+      <div className="fixed left-6 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24)}px` }}>{renderLogo('bottom-left', 'h-24 md:h-32 object-contain')}</div>
+      <div className="fixed left-1/2 transform -translate-x-1/2 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24)}px` }}>{renderLogo('bottom-center', 'h-24 md:h-32 object-contain')}</div>
+      <div className="fixed right-6 pointer-events-none z-50" style={{ bottom: `${navOffsetPx + (hasSponsors ? sponsorBannerHeightPx + 16 : 24)}px` }}>{renderLogo('bottom-right', 'h-24 md:h-32 object-contain')}</div>
 
-      {settings?.sponsors && settings.sponsors.length > 0 && (
-        <div className="fixed bottom-[68px] left-0 right-0 w-full bg-zinc-950/95 backdrop-blur-xl border-t-2 border-zinc-800 py-4 z-40 shadow-[0_-10px_30px_rgba(0,0,0,0.8)] flex justify-center items-center pointer-events-none" style={{ borderTopColor: themeColor }}>
-          <div className="flex items-center justify-center gap-2 md:gap-6 px-4 w-full flex-nowrap overflow-hidden">
-            {settings.sponsors.map(s => (
-              <img key={s.id} src={s.image} alt="Sponsor" className="max-h-12 md:max-h-20 min-w-0 object-contain shrink drop-shadow-xl" />
+      {hasSponsors && (
+        <div
+          className="fixed left-0 right-0 w-full bg-zinc-950/95 backdrop-blur-xl border-t-2 border-zinc-800 z-40 shadow-[0_-10px_30px_rgba(0,0,0,0.85)] flex items-center justify-center pointer-events-none px-6"
+          style={{
+            bottom: `${navOffsetPx}px`,
+            height: `${sponsorBannerHeightPx}px`,
+            borderTopColor: themeColor,
+          }}
+        >
+          <div
+            className="w-full h-full grid items-center justify-items-center"
+            style={{
+              gridTemplateColumns: `repeat(${sponsorCount}, minmax(0, 1fr))`,
+              gap: `${sponsorGapPx}px`,
+            }}
+          >
+            {sponsorList.map((s) => (
+              <div
+                key={s.id}
+                className="w-full flex items-center justify-center overflow-hidden px-2"
+                style={{
+                  height: `${sponsorLogoHeightPx}px`,
+                  maxWidth: '260px',
+                }}
+              >
+                <img
+                  src={s.image}
+                  alt="Sponsor"
+                  className="w-full h-full object-contain object-center drop-shadow-xl select-none"
+                />
+              </div>
             ))}
           </div>
         </div>
@@ -2455,7 +2499,7 @@ export default function App() {
   return (
     <div className="font-sans selection:bg-red-600 selection:text-white bg-black min-h-screen text-white flex flex-col overflow-hidden">
       <div className="flex-grow relative overflow-y-auto h-full">
-        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} />}
+        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} />}
         {activeTab === 'mechanic' && <MechanicView cars={cars} schedules={schedules} mechanics={mechanics} updateSchedule={updateSchedule} addSchedule={addSchedule} updateCar={updateCar} checklistPoints={checklistPoints} customSetupFields={customSetupFields} authMechanic={authMechanic} setAuthMechanic={setAuthMechanic} settings={settings} />}
         {activeTab === 'manager' && <ManagerView cars={cars} updateCar={updateCar} />}
         {activeTab === 'admin' && <AdminView cars={cars} schedules={schedules} mechanics={mechanics} settings={settings} addCar={addCar} deleteCar={deleteCar} updateCar={updateCar} addSchedule={addSchedule} updateSchedule={updateSchedule} deleteSchedule={deleteSchedule} addMechanic={addMechanic} updateMechanic={updateMechanic} deleteMechanic={deleteMechanic} updateSettings={updateSettings} checklistPoints={checklistPoints} customSetupFields={customSetupFields} sessionNames={sessionNames} />}
