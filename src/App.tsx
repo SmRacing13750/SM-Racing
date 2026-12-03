@@ -31,7 +31,7 @@ const DEFAULT_SESSION_NAMES = [
   "ESSAI 1", "ESSAI 2", "ESSAI 3",
   "QUALIF 1", "QUALIF 2", "QUALIF 3",
   "COURSE 1", "COURSE 2", "COURSE 3",
-  "WARM", "TRAINING"
+  "WARM UP", "TRAINING"
 ];
 
 const defaultCarState = { 
