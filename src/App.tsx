@@ -833,6 +833,24 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
   const [selectedScheduleId, setSelectedScheduleId] = useState(null);
   const [activeTab, setActiveTab] = useState('checklist');
   const [loginError, setLoginError] = useState('');
+  const [copiedMechanicLink, setCopiedMechanicLink] = useState(false);
+
+  const getMechanicToolLink = () => {
+    if (typeof window === 'undefined') return '?mechanic=true';
+    const baseUrl = window.location.origin + window.location.pathname;
+    return `${baseUrl}?mechanic=true`;
+  };
+
+  const handleCopyMechanicLink = async () => {
+    const link = getMechanicToolLink();
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedMechanicLink(true);
+      setTimeout(() => setCopiedMechanicLink(false), 2000);
+    } catch {
+      setCopiedMechanicLink(false);
+    }
+  };
 
   const urlParams = new URLSearchParams(window.location.search);
   const nfcCarId = urlParams.get('nfc_car_id');
@@ -1417,7 +1435,7 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
         </div>
       )}
 
-      <div className="flex justify-between items-center gap-2 mb-6 bg-zinc-900 p-3.5 sm:p-4 rounded-xl border border-zinc-800 shadow-lg mt-2 sm:mt-4">
+      <div className="flex justify-between items-center gap-2 mb-4 bg-zinc-900 p-3.5 sm:p-4 rounded-xl border border-zinc-800 shadow-lg mt-2 sm:mt-4">
         <div className="flex items-center gap-3 min-w-0">
           <Wrench className="text-red-500 w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0" />
           <div className="min-w-0">
@@ -1426,6 +1444,27 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
           </div>
         </div>
         <button onClick={() => setAuthMechanic(null)} className="px-3 sm:px-4 py-2 bg-zinc-800 text-white rounded font-bold text-xs sm:text-sm active:bg-zinc-700 flex-shrink-0">Quitter</button>
+      </div>
+
+      <div className="mb-5 bg-zinc-900/80 p-3 rounded-xl border border-zinc-800">
+        <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+          Lien Outil Mécanicien (À envoyer aux mécaniciens)
+        </label>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input
+            type="text"
+            readOnly
+            value={getMechanicToolLink()}
+            className="flex-1 min-w-0 bg-black border border-zinc-700 text-xs p-2.5 rounded text-zinc-300 font-mono"
+          />
+          <button
+            type="button"
+            onClick={handleCopyMechanicLink}
+            className="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2.5 rounded text-xs flex-shrink-0 transition-colors"
+          >
+            {copiedMechanicLink ? 'COPIÉ !' : 'COPIER LE LIEN'}
+          </button>
+        </div>
       </div>
 
       {loginError && <div className="mb-4 p-3 bg-zinc-900 text-red-400 text-sm font-bold border border-zinc-800 rounded">{loginError}</div>}
@@ -2611,7 +2650,25 @@ const ManagerView = ({ cars, updateCar }) => {
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('tv');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === 'undefined') return 'tv';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('kiosk') === 'true' || params.get('tv_mode') === 'pilote' || params.get('tv_mode') === 'meca') {
+      return 'tv';
+    }
+    if (params.get('mechanic') === 'true' || params.get('nfc_car_id')) {
+      return 'mechanic';
+    }
+    return 'tv';
+  });
+  const [isMechanicPortalMode, setIsMechanicPortalMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('kiosk') === 'true' || params.get('tv_mode') === 'pilote' || params.get('tv_mode') === 'meca') {
+      return false;
+    }
+    return params.get('mechanic') === 'true';
+  });
   const [cars, setCars] = useState([]);
   const [schedules, setSchedules] = useState([]);
   const [mechanics, setMechanics] = useState([]);
@@ -2661,6 +2718,7 @@ export default function App() {
     const paramKiosk = params.get('kiosk') === 'true';
     const paramMode = params.get('tv_mode');
     const hasTvModeParam = paramMode === 'pilote' || paramMode === 'meca';
+    const paramMechanic = params.get('mechanic') === 'true';
 
     if (hasTvModeParam) {
       setInitialTvMode(paramMode);
@@ -2673,12 +2731,16 @@ export default function App() {
 
     if (paramKiosk || hasTvModeParam) {
       setIsKioskMode(true);
+      setIsMechanicPortalMode(false);
       setActiveTab('tv');
       try {
         localStorage.setItem('kiosk_mode', 'true');
       } catch {
         // Ignorer si le stockage local est bloqué sur le navigateur TV
       }
+    } else if (paramMechanic) {
+      setIsMechanicPortalMode(true);
+      setActiveTab('mechanic');
     }
   }, []);
 
@@ -2760,6 +2822,8 @@ export default function App() {
 
   if (loading) return <div className="min-h-screen bg-black text-red-600 flex items-center justify-center font-black italic text-2xl sm:text-4xl animate-pulse">SM RACING...</div>;
 
+  const hideBottomBar = isKioskMode || isMechanicPortalMode;
+
   return (
     <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen w-screen text-white flex flex-col overflow-hidden">
       <div className={`flex-1 relative min-h-0 ${activeTab === 'tv' ? 'overflow-y-auto md:overflow-hidden' : 'overflow-y-auto'}`}>
@@ -2769,7 +2833,7 @@ export default function App() {
         {activeTab === 'admin' && <AdminView cars={cars} schedules={schedules} mechanics={mechanics} settings={settings} addCar={addCar} deleteCar={deleteCar} updateCar={updateCar} addSchedule={addSchedule} updateSchedule={updateSchedule} deleteSchedule={deleteSchedule} addMechanic={addMechanic} updateMechanic={updateMechanic} deleteMechanic={deleteMechanic} updateSettings={updateSettings} checklistPoints={checklistPoints} customSetupFields={customSetupFields} sessionNames={sessionNames} />}
       </div>
 
-      {!isKioskMode && (
+      {!hideBottomBar && (
         <div className="bg-zinc-950 border-t-2 border-red-900/50 p-2 sm:p-3 flex justify-center gap-1.5 sm:gap-2 z-50 fixed bottom-0 left-0 right-0 shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
           <button onClick={() => setActiveTab('tv')} className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${activeTab === 'tv' ? 'bg-red-600 text-white shadow-lg transform -translate-y-0.5 sm:-translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Monitor size={18} /> <span className="hidden md:inline">TV Monitor</span></button>
           <button onClick={() => setActiveTab('mechanic')} className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${activeTab === 'mechanic' ? 'bg-red-600 text-white shadow-lg transform -translate-y-0.5 sm:-translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Wrench size={18} /> <span className="hidden md:inline">Outil Mécanicien</span></button>
