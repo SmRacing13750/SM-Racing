@@ -2822,7 +2822,7 @@ export default function App() {
 
   if (loading) return <div className="min-h-screen bg-black text-red-600 flex items-center justify-center font-black italic text-2xl sm:text-4xl animate-pulse">SM RACING...</div>;
 
-  const hideBottomBar = isKioskMode || isMechanicPortalMode;
+  const hideBottomBar = isKioskMode || (isMechanicPortalMode && !authMechanic);
 
   return (
     <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen w-screen text-white flex flex-col overflow-hidden">
