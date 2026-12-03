@@ -833,24 +833,6 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
   const [selectedScheduleId, setSelectedScheduleId] = useState(null);
   const [activeTab, setActiveTab] = useState('checklist');
   const [loginError, setLoginError] = useState('');
-  const [copiedMechanicLink, setCopiedMechanicLink] = useState(false);
-
-  const getMechanicToolLink = () => {
-    if (typeof window === 'undefined') return '?mechanic=true';
-    const baseUrl = window.location.origin + window.location.pathname;
-    return `${baseUrl}?mechanic=true`;
-  };
-
-  const handleCopyMechanicLink = async () => {
-    const link = getMechanicToolLink();
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopiedMechanicLink(true);
-      setTimeout(() => setCopiedMechanicLink(false), 2000);
-    } catch {
-      setCopiedMechanicLink(false);
-    }
-  };
 
   const urlParams = new URLSearchParams(window.location.search);
   const nfcCarId = urlParams.get('nfc_car_id');
@@ -1435,7 +1417,7 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
         </div>
       )}
 
-      <div className="flex justify-between items-center gap-2 mb-4 bg-zinc-900 p-3.5 sm:p-4 rounded-xl border border-zinc-800 shadow-lg mt-2 sm:mt-4">
+      <div className="flex justify-between items-center gap-2 mb-6 bg-zinc-900 p-3.5 sm:p-4 rounded-xl border border-zinc-800 shadow-lg mt-2 sm:mt-4">
         <div className="flex items-center gap-3 min-w-0">
           <Wrench className="text-red-500 w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0" />
           <div className="min-w-0">
@@ -1444,27 +1426,6 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
           </div>
         </div>
         <button onClick={() => setAuthMechanic(null)} className="px-3 sm:px-4 py-2 bg-zinc-800 text-white rounded font-bold text-xs sm:text-sm active:bg-zinc-700 flex-shrink-0">Quitter</button>
-      </div>
-
-      <div className="mb-5 bg-zinc-900/80 p-3 rounded-xl border border-zinc-800">
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-          Lien Outil Mécanicien (À envoyer aux mécaniciens)
-        </label>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <input
-            type="text"
-            readOnly
-            value={getMechanicToolLink()}
-            className="flex-1 min-w-0 bg-black border border-zinc-700 text-xs p-2.5 rounded text-zinc-300 font-mono"
-          />
-          <button
-            type="button"
-            onClick={handleCopyMechanicLink}
-            className="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2.5 rounded text-xs flex-shrink-0 transition-colors"
-          >
-            {copiedMechanicLink ? 'COPIÉ !' : 'COPIER LE LIEN'}
-          </button>
-        </div>
       </div>
 
       {loginError && <div className="mb-4 p-3 bg-zinc-900 text-red-400 text-sm font-bold border border-zinc-800 rounded">{loginError}</div>}
@@ -1531,6 +1492,7 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
 const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, updateCar, addSchedule, updateSchedule, deleteSchedule, addMechanic, updateMechanic, deleteMechanic, updateSettings, checklistPoints, customSetupFields, sessionNames }) => {
   const [activeTab, setActiveTab] = useState('cars');
   const [errorMsg, setErrorMsg] = useState('');
+  const [copiedMechanicLink, setCopiedMechanicLink] = useState(false);
 
   const [newCar, setNewCar] = useState(defaultCarState);
   const [editingCarId, setEditingCarId] = useState(null);
@@ -1856,6 +1818,23 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
   const getNFCLink = (carId) => {
     const baseUrl = window.location.origin + window.location.pathname;
     return `${baseUrl}?nfc_car_id=${carId}`;
+  };
+
+  const getMechanicToolLink = () => {
+    if (typeof window === 'undefined') return '?mechanic=true';
+    const baseUrl = window.location.origin + window.location.pathname;
+    return `${baseUrl}?mechanic=true`;
+  };
+
+  const handleCopyMechanicLink = async () => {
+    const link = getMechanicToolLink();
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedMechanicLink(true);
+      setTimeout(() => setCopiedMechanicLink(false), 2000);
+    } catch {
+      setCopiedMechanicLink(false);
+    }
   };
 
   const getKioskLink = (tvMode) => {
@@ -2218,6 +2197,27 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
 
       {activeTab === 'mechanics' && (
         <div className="space-y-8">
+          <Card className="p-4 bg-zinc-900/90 border-l-4 border-l-red-600">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">
+              Lien Outil Mécanicien (À envoyer aux mécaniciens)
+            </label>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={getMechanicToolLink()}
+                className="flex-1 min-w-0 bg-black border border-zinc-700 text-xs sm:text-sm p-2.5 rounded text-zinc-300 font-mono"
+              />
+              <button
+                type="button"
+                onClick={handleCopyMechanicLink}
+                className="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded text-xs sm:text-sm flex-shrink-0 transition-colors"
+              >
+                {copiedMechanicLink ? 'COPIÉ !' : 'COPIER LE LIEN'}
+              </button>
+            </div>
+          </Card>
+
           <Card className="p-4 sm:p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
