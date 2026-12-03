@@ -245,10 +245,16 @@ const useElementSize = (ref) => {
 
 // --- VUES PRINCIPALES ---
 
-const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechanic, isKioskMode }) => {
-  const [mode, setMode] = useState('pilote');
+const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechanic, isKioskMode, initialTvMode }) => {
+  const [mode, setMode] = useState(initialTvMode || 'pilote');
   const [nowTime, setNowTime] = useState(Date.now());
   const [tvCarFilter, setTvCarFilter] = useState('all');
+
+  useEffect(() => {
+    if (initialTvMode) {
+      setMode(initialTvMode);
+    }
+  }, [initialTvMode]);
 
   useEffect(() => {
     if (authMechanic) setMode('meca');
@@ -1805,8 +1811,11 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
     return `${baseUrl}?nfc_car_id=${carId}`;
   };
 
-  const getKioskLink = () => {
+  const getKioskLink = (tvMode) => {
     const baseUrl = window.location.origin + window.location.pathname;
+    if (tvMode === 'pilote' || tvMode === 'meca') {
+      return `${baseUrl}?kiosk=true&tv_mode=${tvMode}`;
+    }
     return `${baseUrl}?kiosk=true`;
   };
 
@@ -2250,13 +2259,27 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
                 <p className="text-xs text-zinc-500 mt-2">Si rempli, l'accès à ce menu d'administration ainsi que la suppression de voitures exigeront ce code.</p>
               </div>
 
-              <div className="bg-black p-4 rounded-xl border border-zinc-800">
-                <label className="block text-sm font-bold text-blue-500 mb-2">Lien Mode Kiosque TV (Affichage sans menu)</label>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <input type="text" readOnly value={getKioskLink()} className="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 text-xs sm:text-sm p-3 rounded text-zinc-400 font-mono" />
-                  <button onClick={() => navigator.clipboard.writeText(getKioskLink())} className="bg-zinc-800 text-white font-bold px-4 py-3 rounded hover:bg-zinc-700 text-xs sm:text-sm flex-shrink-0">COPIER</button>
+              <div className="bg-black p-4 rounded-xl border border-zinc-800 space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-blue-500 mb-1">Lien Mode Kiosque TV (Affichage sans menu)</label>
+                  <p className="text-xs text-zinc-500">Ouvrez l'un de ces liens sur l'écran TV. Le navigateur mémorisera le mode Kiosque et la vue choisie. Pour débloquer, <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('kiosk_mode'); localStorage.removeItem('kiosk_tv_mode'); window.location.reload(); }} className="text-red-400 underline cursor-pointer">cliquez ici pour désactiver le mode Kiosque</a>.</p>
                 </div>
-                <p className="text-xs text-zinc-500 mt-2">Ouvrez ce lien sur l'écran TV. Le navigateur de la TV mémorisera ce mode de façon permanente. Si besoin de débloquer, <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('kiosk_mode'); window.location.reload(); }} className="text-red-400 underline cursor-pointer">cliquez ici pour désactiver le mode Kiosque</a>.</p>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">Lien TV Pilote</label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input type="text" readOnly value={getKioskLink('pilote')} className="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 text-xs sm:text-sm p-3 rounded text-zinc-400 font-mono" />
+                    <button onClick={() => navigator.clipboard.writeText(getKioskLink('pilote'))} className="bg-zinc-800 text-white font-bold px-4 py-3 rounded hover:bg-zinc-700 text-xs sm:text-sm flex-shrink-0">COPIER</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">Lien TV Zone Méca</label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input type="text" readOnly value={getKioskLink('meca')} className="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 text-xs sm:text-sm p-3 rounded text-zinc-400 font-mono" />
+                    <button onClick={() => navigator.clipboard.writeText(getKioskLink('meca'))} className="bg-zinc-800 text-white font-bold px-4 py-3 rounded hover:bg-zinc-700 text-xs sm:text-sm flex-shrink-0">COPIER</button>
+                  </div>
+                </div>
               </div>
 
             </div>
@@ -2589,23 +2612,58 @@ export default function App() {
 
   const [authMechanic, setAuthMechanic] = useState(null);
 
+  const [initialTvMode, setInitialTvMode] = useState(() => {
+    if (typeof window === 'undefined') return 'pilote';
+    const paramMode = new URLSearchParams(window.location.search).get('tv_mode');
+    if (paramMode === 'pilote' || paramMode === 'meca') {
+      try {
+        localStorage.setItem('kiosk_tv_mode', paramMode);
+      } catch {
+        // Ignorer si le stockage local est bloqué
+      }
+      return paramMode;
+    }
+    try {
+      const savedMode = localStorage.getItem('kiosk_tv_mode');
+      return savedMode === 'meca' ? 'meca' : 'pilote';
+    } catch {
+      return 'pilote';
+    }
+  });
+
   const [isKioskMode, setIsKioskMode] = useState(() => {
     if (typeof window === 'undefined') return false;
-    const paramKiosk = new URLSearchParams(window.location.search).get('kiosk') === 'true';
+    const params = new URLSearchParams(window.location.search);
+    const paramKiosk = params.get('kiosk') === 'true';
+    const paramMode = params.get('tv_mode');
+    const hasTvModeParam = paramMode === 'pilote' || paramMode === 'meca';
     try {
-      if (paramKiosk) {
+      if (paramKiosk || hasTvModeParam) {
         localStorage.setItem('kiosk_mode', 'true');
         return true;
       }
       return localStorage.getItem('kiosk_mode') === 'true';
     } catch {
-      return paramKiosk;
+      return paramKiosk || hasTvModeParam;
     }
   });
 
   useEffect(() => {
-    const paramKiosk = new URLSearchParams(window.location.search).get('kiosk') === 'true';
-    if (paramKiosk) {
+    const params = new URLSearchParams(window.location.search);
+    const paramKiosk = params.get('kiosk') === 'true';
+    const paramMode = params.get('tv_mode');
+    const hasTvModeParam = paramMode === 'pilote' || paramMode === 'meca';
+
+    if (hasTvModeParam) {
+      setInitialTvMode(paramMode);
+      try {
+        localStorage.setItem('kiosk_tv_mode', paramMode);
+      } catch {
+        // Ignorer si le stockage local est bloqué
+      }
+    }
+
+    if (paramKiosk || hasTvModeParam) {
       setIsKioskMode(true);
       setActiveTab('tv');
       try {
@@ -2697,7 +2755,7 @@ export default function App() {
   return (
     <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen w-screen text-white flex flex-col overflow-hidden">
       <div className={`flex-1 relative min-h-0 ${activeTab === 'tv' ? 'overflow-y-auto md:overflow-hidden' : 'overflow-y-auto'}`}>
-        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} />}
+        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} initialTvMode={initialTvMode} />}
         {activeTab === 'mechanic' && <MechanicView cars={cars} schedules={schedules} mechanics={mechanics} updateSchedule={updateSchedule} addSchedule={addSchedule} updateCar={updateCar} checklistPoints={checklistPoints} customSetupFields={customSetupFields} authMechanic={authMechanic} setAuthMechanic={setAuthMechanic} settings={settings} />}
         {activeTab === 'manager' && <ManagerView cars={cars} updateCar={updateCar} />}
         {activeTab === 'admin' && <AdminView cars={cars} schedules={schedules} mechanics={mechanics} settings={settings} addCar={addCar} deleteCar={deleteCar} updateCar={updateCar} addSchedule={addSchedule} updateSchedule={updateSchedule} deleteSchedule={deleteSchedule} addMechanic={addMechanic} updateMechanic={updateMechanic} deleteMechanic={deleteMechanic} updateSettings={updateSettings} checklistPoints={checklistPoints} customSetupFields={customSetupFields} sessionNames={sessionNames} />}
