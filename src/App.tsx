@@ -246,19 +246,25 @@ const useElementSize = (ref) => {
 // --- VUES PRINCIPALES ---
 
 const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechanic, isKioskMode, initialTvMode }) => {
-  const [mode, setMode] = useState(initialTvMode || 'pilote');
+  const isPiloteOnly = Boolean(isKioskMode && initialTvMode === 'pilote');
+  const [mode, setMode] = useState(isPiloteOnly ? 'pilote' : (initialTvMode || 'pilote'));
   const [nowTime, setNowTime] = useState(Date.now());
   const [tvCarFilter, setTvCarFilter] = useState('all');
 
   useEffect(() => {
+    if (isPiloteOnly) {
+      setMode('pilote');
+      setTvCarFilter('all');
+      return;
+    }
     if (initialTvMode) {
       setMode(initialTvMode);
     }
-  }, [initialTvMode]);
+  }, [isPiloteOnly, initialTvMode]);
 
   useEffect(() => {
-    if (authMechanic) setMode('meca');
-  }, [authMechanic]);
+    if (!isPiloteOnly && authMechanic) setMode('meca');
+  }, [authMechanic, isPiloteOnly]);
 
   useEffect(() => {
     const interval = setInterval(() => setNowTime(Date.now()), 1000);
@@ -356,7 +362,7 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
     return timeA - timeB;
   });
 
-  const displayedSchedules = tvCarFilter === 'all'
+  const displayedSchedules = isPiloteOnly || tvCarFilter === 'all'
     ? activeSchedules
     : activeSchedules.filter(s => s.carId === tvCarFilter);
 
@@ -472,19 +478,21 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 flex-wrap">
-          <div className={`bg-zinc-900 border border-zinc-700 rounded-xl flex items-center shadow-xl flex-1 sm:flex-initial min-w-0 ${isUltraDenseLayout ? 'px-2 py-1 text-xs' : 'px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm'}`}>
-            <Car size={isUltraDenseLayout ? 14 : 16} className="mr-1.5 flex-shrink-0" style={{ color: themeColor }} />
-            <select
-              value={tvCarFilter}
-              onChange={(e) => setTvCarFilter(e.target.value)}
-              className="bg-transparent text-white font-black italic tracking-wider focus:outline-none uppercase cursor-pointer appearance-none truncate w-full"
-            >
-              <option value="all">TOUTES LES VOITURES</option>
-              {cars.map(c => <option key={c.id} value={c.id} className="bg-zinc-900 text-white">#{c.carNumber} - {[c.driverName, c.driverName2, c.driverName3].filter(Boolean).join(' / ')}</option>)}
-            </select>
-          </div>
+          {!isPiloteOnly && (
+            <div className={`bg-zinc-900 border border-zinc-700 rounded-xl flex items-center shadow-xl flex-1 sm:flex-initial min-w-0 ${isUltraDenseLayout ? 'px-2 py-1 text-xs' : 'px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm'}`}>
+              <Car size={isUltraDenseLayout ? 14 : 16} className="mr-1.5 flex-shrink-0" style={{ color: themeColor }} />
+              <select
+                value={tvCarFilter}
+                onChange={(e) => setTvCarFilter(e.target.value)}
+                className="bg-transparent text-white font-black italic tracking-wider focus:outline-none uppercase cursor-pointer appearance-none truncate w-full"
+              >
+                <option value="all">TOUTES LES VOITURES</option>
+                {cars.map(c => <option key={c.id} value={c.id} className="bg-zinc-900 text-white">#{c.carNumber} - {[c.driverName, c.driverName2, c.driverName3].filter(Boolean).join(' / ')}</option>)}
+              </select>
+            </div>
+          )}
 
-          {!authMechanic && (
+          {!isPiloteOnly && !authMechanic && (
             <div className="bg-zinc-900 border border-zinc-700 rounded-xl p-1 flex shadow-xl pointer-events-auto flex-shrink-0">
               <button
                 onClick={() => setMode('pilote')}
