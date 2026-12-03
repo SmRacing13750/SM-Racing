@@ -28,9 +28,8 @@ const DEFAULT_CHECKLIST = [
 ];
 const DEFAULT_SETUP_FIELDS = [];
 const DEFAULT_SESSION_NAMES = [
-  "ESSAI LIBRE 1", "ESSAI LIBRE 2", "ESSAI LIBRE 3",
-  "QUALIFICATION 1", "QUALIFICATION 2", 
-  "COURSE 1", "COURSE 2", "COURSE 3", "WARM UP"
+  "ESSAI 1", "ESSAI 2", "ESSAI 3",
+  "QUALIF 1", "QUALIF 2", "QUALIF 3"
 ];
 
 const defaultCarState = { 
@@ -553,7 +552,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
   const statusLabels = { red: "STANDBY", orange: "IN PROGRESS", green: "READY" };
   const statusTextValue = statusLabels[schedule.techStatus] || "STANDBY";
 
-  // Redimensionnement automatique basé sur la taille réelle de la carte
   const headerInfoWidth = Math.max(100, cardWidth - Math.min(120, cardWidth * 0.22));
   const longestDriverSegment = Math.max(
     1,
@@ -597,7 +595,6 @@ const MonitorCard = ({ schedule, car, mode, themeColor, checklistPoints, density
     )
   );
 
-  // Dimensionnement automatique du chrono et du badge statut pour éviter tout chevauchement
   const countdownFontSizePx = Math.round(
     Math.max(
       18,
