@@ -1831,4 +1831,1033 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
     try {
       await navigator.clipboard.writeText(link);
       setCopiedMechanicLink(true);
-      s
+      setTimeout(() => setCopiedMechanicLink(false), 2000);
+    } catch {
+      setCopiedMechanicLink(false);
+    }
+  };
+
+  const getKioskLink = (tvMode) => {
+    const baseUrl = window.location.origin + window.location.pathname;
+    if (tvMode === 'pilote' || tvMode === 'meca') {
+      return `${baseUrl}?kiosk=true&tv_mode=${tvMode}`;
+    }
+    return `${baseUrl}?kiosk=true`;
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-950/75 backdrop-blur-[2px] text-white p-4 sm:p-6 pb-24 max-w-5xl mx-auto relative z-10">
+
+      {deleteConfirmId && (
+        <div className="fixed inset-0 bg-black/95 z-[200] flex flex-col items-center justify-center p-4">
+          <div className="bg-red-900 border-2 border-red-500 p-6 sm:p-8 rounded-2xl shadow-[0_0_50px_rgba(220,38,38,0.8)] max-w-md w-full text-center">
+            <AlertTriangle className="w-14 h-14 sm:w-16 sm:h-16 text-white mx-auto mb-4" />
+            <h2 className="text-xl sm:text-2xl font-black italic tracking-wider text-white mb-2">SUPPRESSION DÉFINITIVE</h2>
+            <p className="text-red-200 font-bold mb-6 text-sm sm:text-base">Êtes-vous sûr de vouloir supprimer cette voiture de la base de données ?</p>
+
+            {adminsExist && (
+              <input
+                type="password"
+                placeholder="PIN ADMINISTRATEUR REQUIS"
+                className="w-full bg-black border border-red-500 rounded-lg p-3.5 sm:p-4 text-center text-lg sm:text-xl tracking-widest text-white mb-6 focus:outline-none"
+                value={deletePin}
+                onChange={(e) => setDeletePin(e.target.value.replace(/\D/g, ''))}
+              />
+            )}
+
+            <div className="flex gap-3 sm:gap-4">
+              <button onClick={() => { setDeleteConfirmId(null); setDeletePin(''); }} className="flex-1 py-3 bg-zinc-800 text-white rounded font-bold">ANNULER</button>
+              <button onClick={handleDeleteCarConfirm} className="flex-1 py-3 bg-red-600 text-white rounded font-black italic shadow-lg">SUPPRIMER</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <h1 className="text-2xl sm:text-3xl font-black italic text-red-600 mb-6 sm:mb-8 border-b border-zinc-800 pb-4">ADMINISTRATION</h1>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-wrap gap-2 mb-6 sm:mb-8 bg-zinc-900 p-2 rounded-xl border border-zinc-800">
+        <button onClick={() => { setActiveTab('cars'); setErrorMsg(''); }} className={`flex-1 py-2.5 px-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeTab === 'cars' ? 'bg-red-600 text-white shadow-lg' : 'bg-transparent text-zinc-400 hover:text-white'}`}>Parc Auto</button>
+        <button onClick={() => { setActiveTab('schedules'); setErrorMsg(''); }} className={`flex-1 py-2.5 px-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeTab === 'schedules' ? 'bg-red-600 text-white shadow-lg' : 'bg-transparent text-zinc-400 hover:text-white'}`}>Sessions</button>
+        <button onClick={() => { setActiveTab('mechanics'); setErrorMsg(''); }} className={`flex-1 py-2.5 px-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeTab === 'mechanics' ? 'bg-red-600 text-white shadow-lg' : 'bg-transparent text-zinc-400 hover:text-white'}`}>Mécaniciens</button>
+        <button onClick={() => { setActiveTab('techRegs'); setErrorMsg(''); }} className={`flex-1 py-2.5 px-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeTab === 'techRegs' ? 'bg-red-600 text-white shadow-lg' : 'bg-transparent text-zinc-400 hover:text-white'}`}>Règlement</button>
+        <button onClick={() => { setActiveTab('settings'); setErrorMsg(''); }} className={`flex-1 py-2.5 px-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeTab === 'settings' ? 'bg-red-600 text-white shadow-lg' : 'bg-transparent text-zinc-400 hover:text-white'}`}>Paramètres</button>
+        <button onClick={() => { setActiveTab('export'); setErrorMsg(''); }} className={`flex-1 py-2.5 px-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeTab === 'export' ? 'bg-red-600 text-white shadow-lg' : 'bg-transparent text-zinc-400 hover:text-white'}`}>Export</button>
+      </div>
+
+      {errorMsg && <div className="mb-6 p-4 bg-red-900/50 border border-red-500 rounded text-red-200 font-bold text-sm">{errorMsg}</div>}
+
+      {activeTab === 'export' && (
+        <div className="space-y-8">
+          <Card className="p-6 sm:p-8 text-center flex flex-col items-center">
+            <FileText className="w-14 h-14 sm:w-16 sm:h-16 text-red-500 mb-4" />
+            <h2 className="text-xl sm:text-2xl font-black italic tracking-wider mb-2 uppercase">Historique du Meeting</h2>
+            <p className="text-zinc-400 mb-6 sm:mb-8 max-w-lg mx-auto text-sm sm:text-base">
+              Générez un fichier Excel récapitulatif contenant toutes les sessions, le détail des checklists, l'identité des mécaniciens intervenants et tous les setups saisis pour chaque voiture du week-end.
+            </p>
+            <Button onClick={handleExportCSV} className="w-full md:w-auto px-6 sm:px-8 py-3.5 sm:py-4 text-base sm:text-lg bg-green-600 hover:bg-green-500">
+              <Download size={20} /> TÉLÉCHARGER LE FICHIER EXCEL (.CSV)
+            </Button>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'techRegs' && (
+        <div className="space-y-8">
+          <Card className="p-4 sm:p-6 border-t-4 border-t-red-600">
+            <div className="flex items-center gap-3 mb-6 border-b border-zinc-800 pb-4">
+              <FileText className="w-7 h-7 sm:w-8 sm:h-8 text-red-500 flex-shrink-0" />
+              <h2 className="text-lg sm:text-2xl font-black italic tracking-wider uppercase">Règlement Technique par Modèle</h2>
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <label className="block text-xs sm:text-sm font-bold text-red-500 mb-2 uppercase">Règlement par défaut (Toutes voitures)</label>
+                <textarea
+                  className="w-full bg-black border border-zinc-800 p-3 rounded text-white focus:border-red-500 focus:outline-none min-h-[100px]"
+                  placeholder="Règlement général applicable si aucun règlement spécifique n'est défini..."
+                  defaultValue={typeof settings?.techRegs === 'string' ? settings.techRegs : (settings?.techRegs?.default || '')}
+                  onBlur={e => {
+                    const currentRegs = typeof settings?.techRegs === 'object' ? settings.techRegs : { default: settings?.techRegs || '' };
+                    updateSettings({ techRegs: { ...currentRegs, default: e.target.value } });
+                  }}
+                />
+              </div>
+
+              {uniqueModels.length === 0 ? (
+                <p className="text-zinc-500 italic text-sm">Ajoutez des modèles de voitures dans l'onglet "Parc Auto" pour configurer un règlement spécifique par modèle.</p>
+              ) : (
+                uniqueModels.map(model => (
+                  <div key={model}>
+                    <label className="block text-xs sm:text-sm font-bold text-blue-400 mb-2 uppercase">Règlement spécifique : {model}</label>
+                    <textarea
+                      className="w-full bg-black border border-zinc-800 p-3 rounded text-white focus:border-blue-500 focus:outline-none min-h-[100px]"
+                      placeholder={`Règlement technique spécifique pour le modèle ${model}...`}
+                      defaultValue={typeof settings?.techRegs === 'object' ? (settings?.techRegs?.[model] || '') : ''}
+                      onBlur={e => {
+                        const currentRegs = typeof settings?.techRegs === 'object' ? settings.techRegs : { default: settings?.techRegs || '' };
+                        updateSettings({ techRegs: { ...currentRegs, [model]: e.target.value } });
+                      }}
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'cars' && (
+        <div className="space-y-8">
+          <Card className="p-4 sm:p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                <Car className="text-red-500" /> {editingCarId ? 'Modifier la Voiture' : 'Ajouter une Voiture'}
+              </h2>
+              {editingCarId && (
+                <button onClick={cancelEditCar} className="text-zinc-400 hover:text-white flex items-center gap-1 text-sm font-bold bg-zinc-800 px-3 py-1 rounded">
+                  <X size={16} /> Annuler
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input placeholder="Numéro (ex: 42)" type="number" className="bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none" value={newCar.carNumber} onChange={e => setNewCar({ ...newCar, carNumber: e.target.value })} />
+
+              <div className="relative">
+                <input list="existing-models" placeholder="Modèle de voiture" className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none" value={newCar.model} onChange={e => setNewCar({ ...newCar, model: e.target.value })} />
+                <datalist id="existing-models">
+                  {uniqueModels.map(m => <option key={m} value={m} />)}
+                </datalist>
+              </div>
+
+              <input placeholder="Catégorie (ex: GT3, PRO-AM)" className="bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none md:col-span-2" value={newCar.category} onChange={e => setNewCar({ ...newCar, category: e.target.value })} />
+
+              <div className="bg-black border border-zinc-800 p-3 rounded flex flex-col gap-2">
+                <label className="text-xs text-zinc-400 font-bold uppercase">Photo de la Voiture</label>
+                <input type="file" accept="image/*" onChange={(e) => handlePhotoSelect(e, 'carPhoto')} className="text-xs sm:text-sm file:mr-3 file:py-2 file:px-3 sm:px-4 file:rounded-full file:border-0 file:text-xs sm:text-sm file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700 cursor-pointer" />
+                {newCar.carPhoto && (
+                  <div className="flex flex-col gap-2 mt-2">
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-zinc-500 font-bold w-4">X:</label>
+                      <input type="range" min="0" max="100" className="flex-1 accent-red-600" value={newCar.carImgPosX ?? 50} onChange={e => setNewCar({ ...newCar, carImgPosX: e.target.value })} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs text-zinc-500 font-bold w-4">Y:</label>
+                      <input type="range" min="0" max="100" className="flex-1 accent-red-600" value={newCar.carImgPosY ?? 50} onChange={e => setNewCar({ ...newCar, carImgPosY: e.target.value })} />
+                    </div>
+                    <select className="w-full bg-zinc-900 text-xs p-2 rounded text-white border border-zinc-700 focus:border-red-500" value={newCar.carImgFit} onChange={e => setNewCar({ ...newCar, carImgFit: e.target.value })}>
+                      <option value="cover">Remplir (Couper les bords)</option>
+                      <option value="contain">Ajuster (Voir en entier)</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {[1, 2, 3].map(num => {
+                const sfx = num === 1 ? '' : num;
+                return (
+                  <div key={num} className="bg-black border border-zinc-800 p-3 rounded flex flex-col gap-2">
+                    <label className="text-xs font-bold uppercase text-red-500">Pilote {num} {num > 1 ? '(Optionnel)' : ''}</label>
+                    <input placeholder={`Nom du Pilote ${num}`} className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded focus:border-red-500 focus:outline-none mb-1 text-sm font-bold" value={newCar[`driverName${sfx}`] || ''} onChange={e => setNewCar({ ...newCar, [`driverName${sfx}`]: e.target.value })} />
+
+                    <label className="text-xs text-zinc-400 font-bold uppercase mt-2">Photo du Pilote {num}</label>
+                    <input type="file" accept="image/*" onChange={(e) => handlePhotoSelect(e, `driverPhoto${sfx}`)} className="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700 cursor-pointer" />
+
+                    {newCar[`driverPhoto${sfx}`] && (
+                      <div className="flex flex-col gap-2 mt-2">
+                        <div className="flex items-center gap-2">
+                          <label className="text-xs text-zinc-500 font-bold w-4">X:</label>
+                          <input type="range" min="0" max="100" className="flex-1 accent-red-600" value={newCar[`driverImgPosX${sfx}`] ?? 50} onChange={e => setNewCar({ ...newCar, [`driverImgPosX${sfx}`]: e.target.value })} />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="text-xs text-zinc-500 font-bold w-4">Y:</label>
+                          <input type="range" min="0" max="100" className="flex-1 accent-red-600" value={newCar[`driverImgPosY${sfx}`] ?? 50} onChange={e => setNewCar({ ...newCar, [`driverImgPosY${sfx}`]: e.target.value })} />
+                        </div>
+                        <select className="w-full bg-zinc-900 text-xs p-2 rounded text-white border border-zinc-700 focus:border-red-500" value={newCar[`driverImgFit${sfx}`] || 'cover'} onChange={e => setNewCar({ ...newCar, [`driverImgFit${sfx}`]: e.target.value })}>
+                          <option value="cover">Remplir (Couper les bords)</option>
+                          <option value="contain">Ajuster (Voir en entier)</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 border-t border-zinc-800 pt-6">
+              <h3 className="text-xs sm:text-sm font-bold text-zinc-400 uppercase mb-4 text-center">Aperçu de la disposition (Format TV & Mobile)</h3>
+              <div className="bg-zinc-950 rounded-xl overflow-hidden border border-zinc-800 w-full max-w-md mx-auto shadow-2xl">
+                <div className="flex bg-zinc-900 border-b border-zinc-800">
+                  <div className="px-4 sm:px-6 py-2 flex items-center justify-center transform -skew-x-12 -ml-2 border-r-2 sm:border-r-4 border-black shadow-lg z-10" style={{ backgroundColor: settings?.themeColor || '#dc2626' }}>
+                    <span className="text-2xl sm:text-3xl font-black italic transform skew-x-12 text-white ml-2">#{newCar.carNumber || '00'}</span>
+                  </div>
+                  <div className="flex-1 px-3 sm:px-4 py-2 flex flex-col justify-center overflow-hidden min-w-0">
+                    <span className={`font-black uppercase tracking-wider text-white leading-tight line-clamp-2 break-words ${[newCar.driverName, newCar.driverName2, newCar.driverName3].filter(Boolean).length === 3 ? 'text-xs sm:text-sm' : [newCar.driverName, newCar.driverName2, newCar.driverName3].filter(Boolean).length === 2 ? 'text-sm sm:text-base' : 'text-base sm:text-xl'}`}>
+                      {[newCar.driverName, newCar.driverName2, newCar.driverName3].filter(Boolean).join(' / ') || 'PILOTE(S)'}
+                    </span>
+                    <div className="flex justify-between items-center gap-2 mt-1 min-w-0">
+                      <span className="text-[11px] sm:text-xs font-black italic uppercase tracking-wider whitespace-nowrap" style={{ color: settings?.themeColor || '#dc2626' }}>Aperçu</span>
+                      {(newCar.model || newCar.category) && (
+                        <span className="text-[11px] sm:text-xs font-black italic uppercase tracking-wider text-zinc-400 truncate">
+                          {[newCar.model, newCar.category].filter(Boolean).join(' - ')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex h-40 sm:h-48 relative bg-black">
+                  <div className="w-1/2 h-full border-r-2 sm:border-r-4 border-zinc-900 relative overflow-hidden bg-zinc-900">
+                    {newCar.carPhoto ? (
+                      <img src={newCar.carPhoto} alt="Car" className="w-full h-full" style={{ objectPosition: `${newCar.carImgPosX ?? 50}% ${newCar.carImgPosY ?? 50}%`, objectFit: newCar.carImgFit }} />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-zinc-800"><Car size={36} /></div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                  </div>
+
+                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 bg-zinc-950 text-white font-black flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.8)] border-2 sm:border-4 rounded-lg pointer-events-none w-12 h-12 sm:w-[70px] sm:h-[70px] text-lg sm:text-[32px]" style={{ borderColor: settings?.themeColor || '#dc2626', fontStyle: 'normal' }}>
+                    P1
+                  </div>
+
+                  <div className="w-1/2 h-full flex relative overflow-hidden bg-zinc-900">
+                    {[
+                      { photo: newCar.driverPhoto, x: newCar.driverImgPosX, y: newCar.driverImgPosY, fit: newCar.driverImgFit },
+                      newCar.driverName2 || newCar.driverPhoto2 ? { photo: newCar.driverPhoto2, x: newCar.driverImgPosX2, y: newCar.driverImgPosY2, fit: newCar.driverImgFit2 } : null,
+                      newCar.driverName3 || newCar.driverPhoto3 ? { photo: newCar.driverPhoto3, x: newCar.driverImgPosX3, y: newCar.driverImgPosY3, fit: newCar.driverImgFit3 } : null,
+                    ].filter(Boolean).map((d, i) => (
+                      <div key={i} className="flex-1 h-full relative border-l border-zinc-950">
+                        {d.photo ? (
+                          <img src={d.photo} alt={`Driver ${i + 1}`} className="w-full h-full" style={{ objectPosition: `${d.x ?? 50}% ${d.y ?? 50}%`, objectFit: d.fit || 'cover' }} />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-zinc-800"><User size={36} /></div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <Button className="mt-6 w-full py-3.5 text-sm sm:text-base" onClick={handleSaveCar}>
+              {editingCarId ? <><Save size={20} /> ENREGISTRER LES MODIFICATIONS</> : <><Plus size={20} /> ENREGISTRER DANS LE PARC</>}
+            </Button>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {cars.map(car => (
+              <Card key={car.id} className="p-4 flex flex-col justify-between border-l-4 border-l-red-600 gap-3">
+                <div className="flex justify-between items-center gap-2">
+                  <div className="flex gap-3 sm:gap-4 items-center min-w-0">
+                    <div className="bg-red-600 text-white font-black italic text-lg sm:text-xl px-2.5 sm:px-3 py-1 rounded transform -skew-x-12 flex-shrink-0">#{car.carNumber}</div>
+                    <div className="min-w-0">
+                      <div className="font-bold line-clamp-1 text-sm sm:text-base">{[car.driverName, car.driverName2, car.driverName3].filter(Boolean).join(' / ')}</div>
+                      <div className="text-xs sm:text-sm text-zinc-400 truncate">{car.model} {car.category ? `- ${car.category}` : ''}</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-1 sm:gap-2 flex-shrink-0">
+                    <button onClick={() => handleEditCar(car)} className="text-blue-500 hover:text-blue-400 p-2"><Edit2 size={18} /></button>
+                    <button onClick={() => setDeleteConfirmId(car.id)} className="text-red-500 hover:text-red-400 p-2"><Trash2 size={18} /></button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 border-t border-zinc-800 pt-2">
+                  <span className="text-[11px] font-bold text-zinc-500 uppercase flex-shrink-0">Lien NFC:</span>
+                  <input type="text" readOnly value={getNFCLink(car.id)} className="flex-1 min-w-0 bg-black border border-zinc-800 text-[10px] p-1.5 rounded text-zinc-400" />
+                  <button onClick={() => navigator.clipboard.writeText(getNFCLink(car.id))} className="bg-zinc-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded hover:bg-zinc-700 flex-shrink-0">COPIER</button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'schedules' && (
+        <div className="space-y-8">
+          <Card className="p-4 sm:p-6 border-t-4 border-t-red-600">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                <Clock className="text-red-500" /> {editingScheduleId ? 'Modifier la Session' : 'Programmer une Session'}
+              </h2>
+              {editingScheduleId && (
+                <button onClick={cancelEditSchedule} className="text-zinc-400 hover:text-white flex items-center gap-1 text-sm font-bold bg-zinc-800 px-3 py-1 rounded">
+                  <X size={16} /> Annuler
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <select className="bg-black border border-zinc-800 p-3 rounded text-white focus:border-red-500 focus:outline-none" value={newSchedule.carId} onChange={e => setNewSchedule({ ...newSchedule, carId: e.target.value })}>
+                <option value="">Sélectionner une voiture</option>
+                {cars.map(c => <option key={c.id} value={c.id}>#{c.carNumber} - {[c.driverName, c.driverName2, c.driverName3].filter(Boolean).join(' / ')}</option>)}
+              </select>
+              <select className="bg-black border border-zinc-800 p-3 rounded text-white focus:border-red-500 focus:outline-none" value={newSchedule.sessionName} onChange={e => setNewSchedule({ ...newSchedule, sessionName: e.target.value })}>
+                <option value="">Sélectionner une session</option>
+                {sessionNames.map((name, i) => <option key={i} value={name}>{name}</option>)}
+                {newSchedule.sessionName && !sessionNames.includes(newSchedule.sessionName) && (
+                  <option value={newSchedule.sessionName}>{newSchedule.sessionName}</option>
+                )}
+              </select>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-sm text-zinc-400">Heure Pré-grille</label>
+                <input type="datetime-local" className="bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none" value={newSchedule.preGridTime} onChange={e => setNewSchedule({ ...newSchedule, preGridTime: e.target.value })} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-sm text-zinc-400">Heure de Piste</label>
+                <input type="datetime-local" className="bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none" value={newSchedule.trackTime} onChange={e => setNewSchedule({ ...newSchedule, trackTime: e.target.value })} />
+              </div>
+
+              <div className="flex flex-col gap-1 md:col-span-2">
+                <label className="text-sm text-zinc-400">Position sur la grille</label>
+                <input placeholder="Ex: P1, 3, Pole..." className="bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none w-full md:w-1/2" value={newSchedule.gridPosition || ''} onChange={e => setNewSchedule({ ...newSchedule, gridPosition: e.target.value })} />
+              </div>
+
+              <div className="md:col-span-2 flex items-center gap-3 bg-zinc-900 p-4 rounded border border-zinc-800">
+                <input
+                  type="checkbox"
+                  id="displayOnTV"
+                  checked={newSchedule.displayOnTV !== false}
+                  onChange={e => setNewSchedule({ ...newSchedule, displayOnTV: e.target.checked })}
+                  className="w-5 h-5 accent-red-600 flex-shrink-0"
+                />
+                <label htmlFor="displayOnTV" className="font-bold cursor-pointer select-none text-sm sm:text-base">Afficher cette session sur les Écrans TV</label>
+              </div>
+            </div>
+            <Button className="mt-6 w-full py-3.5 text-sm sm:text-base" onClick={handleSaveSchedule}>
+              {editingScheduleId ? <><Save size={20} /> ENREGISTRER LES MODIFICATIONS</> : <><Plus size={20} /> AJOUTER AU PLANNING</>}
+            </Button>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-4">
+            {schedules.map(schedule => {
+              const car = cars.find(c => c.id === schedule.carId);
+              return (
+                <Card key={schedule.id} className={`p-4 flex justify-between items-center gap-2 transition-all ${schedule.displayOnTV === false ? 'opacity-50' : 'border-l-4 border-l-red-600'}`}>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                      <div className="font-black text-base sm:text-lg text-red-500 uppercase tracking-wider sm:tracking-widest">{schedule.sessionName}</div>
+                      {schedule.displayOnTV === false && <span className="bg-zinc-800 text-zinc-400 text-[11px] px-2 py-0.5 rounded font-bold">MASQUÉ TV</span>}
+                    </div>
+                    {car && <div className="text-xs sm:text-sm font-bold mt-1 line-clamp-1">Voiture #{car.carNumber} - {[car.driverName, car.driverName2, car.driverName3].filter(Boolean).join(' / ')}</div>}
+                    <div className="text-xs text-zinc-400 mt-1">Pré-grille: {new Date(schedule.preGridTime).toLocaleString()}</div>
+                    {schedule.gridPosition && <div className="text-xs text-zinc-400 mt-1">Grille: <span className="font-bold text-white">{schedule.gridPosition}</span></div>}
+                  </div>
+
+                  <div className="flex gap-1 sm:gap-2 flex-shrink-0">
+                    <button onClick={() => updateSchedule(schedule.id, { displayOnTV: schedule.displayOnTV === false ? true : false })} className={`p-2 rounded ${schedule.displayOnTV === false ? 'text-zinc-500 hover:text-white' : 'text-green-500 hover:text-green-400'}`}>
+                      {schedule.displayOnTV === false ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                    <button onClick={() => handleEditSchedule(schedule)} className="text-blue-500 hover:text-blue-400 p-2"><Edit2 size={18} /></button>
+                    <button onClick={() => deleteSchedule(schedule.id)} className="text-red-500 hover:text-red-400 p-2"><Trash2 size={18} /></button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'mechanics' && (
+        <div className="space-y-8">
+          <Card className="p-4 bg-zinc-900/90 border-l-4 border-l-red-600">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">
+              Lien Outil Mécanicien (À envoyer aux mécaniciens)
+            </label>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={getMechanicToolLink()}
+                className="flex-1 min-w-0 bg-black border border-zinc-700 text-xs sm:text-sm p-2.5 rounded text-zinc-300 font-mono"
+              />
+              <button
+                type="button"
+                onClick={handleCopyMechanicLink}
+                className="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2.5 rounded text-xs sm:text-sm flex-shrink-0 transition-colors"
+              >
+                {copiedMechanicLink ? 'COPIÉ !' : 'COPIER LE LIEN'}
+              </button>
+            </div>
+          </Card>
+
+          <Card className="p-4 sm:p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                <Wrench className="text-red-500" /> {editingMechanicId ? 'Modifier un Mécanicien' : 'Ajouter un Mécanicien'}
+              </h2>
+              {editingMechanicId && (
+                <button onClick={cancelEditMechanic} className="text-zinc-400 hover:text-white flex items-center gap-1 text-sm font-bold bg-zinc-800 px-3 py-1 rounded">
+                  <X size={16} /> Annuler
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input placeholder="Nom du mécanicien" className="bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none" value={newMechanic.name} onChange={e => setNewMechanic({ ...newMechanic, name: e.target.value })} />
+              <input placeholder="Code PIN (4 chiffres, ex: 1234)" type="text" maxLength={4} className="bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none" value={newMechanic.pin} onChange={e => setNewMechanic({ ...newMechanic, pin: e.target.value.replace(/\D/g, '') })} />
+
+              <div className="md:col-span-2 mt-2">
+                <label className="block text-sm font-bold text-red-500 mb-2">Voitures Attitrées (Laisser vide pour accès total)</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                  {cars.map(car => {
+                    const isChecked = newMechanic.assignedCars?.includes(car.id);
+                    return (
+                      <label key={car.id} className={`flex items-center gap-2 p-3 rounded-lg cursor-pointer border-2 transition-all ${isChecked ? 'bg-red-900/30 border-red-500 text-white shadow-md' : 'bg-black border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}>
+                        <input type="checkbox" className="hidden" checked={isChecked} onChange={(e) => {
+                          let newCars = [...(newMechanic.assignedCars || [])];
+                          if (e.target.checked) newCars.push(car.id);
+                          else newCars = newCars.filter(id => id !== car.id);
+                          setNewMechanic({ ...newMechanic, assignedCars: newCars });
+                        }}
+                        />
+                        <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${isChecked ? 'bg-red-600 border-red-500' : 'border-zinc-500'}`}>
+                          {isChecked && <div className="w-2 h-2 bg-white rounded-sm" />}
+                        </div>
+                        <div className="flex flex-col overflow-hidden">
+                          <span className="font-black italic">#{car.carNumber}</span>
+                          <span className="text-xs truncate">{[car.driverName, car.driverName2, car.driverName3].filter(Boolean).join('/')}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <Button className="mt-6 w-full py-3.5 text-sm sm:text-base" onClick={handleSaveMechanic}>
+              {editingMechanicId ? <><Save size={20} /> ENREGISTRER LES MODIFICATIONS</> : <><Plus size={20} /> ENREGISTRER LE MÉCANICIEN</>}
+            </Button>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {mechanics.map(mechanic => (
+              <Card key={mechanic.id} className="p-4 flex justify-between items-center gap-2 border-l-4 border-zinc-700">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-bold text-base sm:text-lg truncate">{mechanic.name}</span>
+                  <span className="text-xs text-zinc-500 font-mono">PIN: {mechanic.pin}</span>
+                  {mechanic.assignedCars && mechanic.assignedCars.length > 0 ? (
+                    <span className="text-xs font-bold text-red-500 mt-1">
+                      {mechanic.assignedCars.length} voiture(s) attitrée(s)
+                    </span>
+                  ) : (
+                    <span className="text-xs font-bold text-zinc-400 mt-1">Toutes les voitures</span>
+                  )}
+                </div>
+                <div className="flex gap-1 sm:gap-2 flex-shrink-0">
+                  <button onClick={() => handleEditMechanic(mechanic)} className="text-blue-500 hover:text-blue-400 p-2"><Edit2 size={18} /></button>
+                  <button onClick={() => deleteMechanic(mechanic.id)} className="text-red-500 hover:text-red-400 p-2"><Trash2 size={18} /></button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'settings' && (
+        <div className="space-y-8">
+          <Card className="p-4 sm:p-6">
+            <h2 className="text-lg sm:text-xl font-bold mb-4 flex items-center gap-2"><Lock className="text-red-500" /> Sécurité & Kiosque TV</h2>
+            <div className="grid grid-cols-1 gap-6">
+
+              <div className="bg-black p-4 rounded-xl border border-zinc-800">
+                <label className="block text-sm font-bold text-red-500 mb-2">Code PIN(s) Administrateur (Optionnel)</label>
+                <textarea
+                  className="w-full bg-zinc-900 border border-zinc-700 p-3 rounded focus:border-red-500 focus:outline-none text-white tracking-widest font-mono"
+                  placeholder="Saisissez un PIN par ligne (ex: 1234)..."
+                  defaultValue={settings?.admins ? settings.admins.join('\n') : ''}
+                  onBlur={(e) => updateSettings({ admins: e.target.value.split('\n').map(p => p.trim()).filter(p => p !== '') })}
+                />
+                <p className="text-xs text-zinc-500 mt-2">Si rempli, l'accès à ce menu d'administration ainsi que la suppression de voitures exigeront ce code.</p>
+              </div>
+
+              <div className="bg-black p-4 rounded-xl border border-zinc-800 space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-blue-500 mb-1">Lien Mode Kiosque TV (Affichage sans menu)</label>
+                  <p className="text-xs text-zinc-500">Ouvrez l'un de ces liens sur l'écran TV. Le navigateur mémorisera le mode Kiosque et la vue choisie. Pour débloquer, <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('kiosk_mode'); localStorage.removeItem('kiosk_tv_mode'); window.location.reload(); }} className="text-red-400 underline cursor-pointer">cliquez ici pour désactiver le mode Kiosque</a>.</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">Lien TV Pilote</label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input type="text" readOnly value={getKioskLink('pilote')} className="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 text-xs sm:text-sm p-3 rounded text-zinc-400 font-mono" />
+                    <button onClick={() => navigator.clipboard.writeText(getKioskLink('pilote'))} className="bg-zinc-800 text-white font-bold px-4 py-3 rounded hover:bg-zinc-700 text-xs sm:text-sm flex-shrink-0">COPIER</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">Lien TV Zone Méca</label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input type="text" readOnly value={getKioskLink('meca')} className="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 text-xs sm:text-sm p-3 rounded text-zinc-400 font-mono" />
+                    <button onClick={() => navigator.clipboard.writeText(getKioskLink('meca'))} className="bg-zinc-800 text-white font-bold px-4 py-3 rounded hover:bg-zinc-700 text-xs sm:text-sm flex-shrink-0">COPIER</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </Card>
+
+          <Card className="p-4 sm:p-6">
+            <h2 className="text-lg sm:text-xl font-bold mb-4 flex items-center gap-2"><Settings className="text-red-500" /> Personnalisation Écran TV</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Titre Principal (ex: SM RACING)</label>
+                <input className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none font-bold" defaultValue={settings?.tvTitle || ''} onBlur={e => updateSettings({ tvTitle: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Sous-titre (ex: LIVE MONITORING)</label>
+                <input className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none font-bold" defaultValue={settings?.tvSubtitle || ''} onBlur={e => updateSettings({ tvSubtitle: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Couleur d'Accentuation</label>
+                <select className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none font-bold" value={settings?.themeColor || '#dc2626'} onChange={e => updateSettings({ themeColor: e.target.value })}>
+                  <option value="#dc2626">Rouge Racing</option>
+                  <option value="#2563eb">Bleu Écurie</option>
+                  <option value="#16a34a">Vert Compétition</option>
+                  <option value="#eab308">Jaune Vitesse</option>
+                  <option value="#9333ea">Violet Intense</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Typographie Écran TV</label>
+                <select className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none font-bold" value={settings?.tvFont || "'Inter', sans-serif"} onChange={e => updateSettings({ tvFont: e.target.value })}>
+                  <option value="'Inter', sans-serif">Inter (Moderne & Lisible)</option>
+                  <option value="'Oswald', sans-serif">Oswald (Étroit & Sportif)</option>
+                  <option value="'Teko', sans-serif">Teko (Très étroit, Extrême Racing)</option>
+                  <option value="'Rajdhani', sans-serif">Rajdhani (Techno/Futuriste)</option>
+                  <option value="'Montserrat', sans-serif">Montserrat (Large & Rond)</option>
+                </select>
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs text-zinc-400 mb-1">Style d'Arrière-plan</label>
+                <select className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none font-bold" value={settings?.bgStyle || 'carbon'} onChange={e => updateSettings({ bgStyle: e.target.value })}>
+                  <option value="carbon">Fibre de Carbone</option>
+                  <option value="clean">Noir Uni (Clean)</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2 mt-4 border-t border-zinc-800 pt-6">
+                <label className="block text-sm font-bold text-red-500 mb-2">Logo du Team</label>
+                <div className="flex flex-wrap gap-4 items-center bg-black p-4 rounded border border-zinc-800">
+                  {settings?.teamLogo && <img src={settings.teamLogo} alt="Team" className="h-16 object-contain bg-zinc-900 rounded" />}
+                  <div className="flex flex-col gap-2 flex-1 min-w-[200px]">
+                    <input type="file" accept="image/*" onChange={(e) => handleSettingPhotoSelect(e, 'teamLogo')} className="text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700 cursor-pointer" />
+                    <select className="bg-zinc-900 border border-zinc-700 p-2 rounded text-xs sm:text-sm text-white focus:border-red-500 focus:outline-none" value={settings?.teamLogoPos || 'header-left'} onChange={e => updateSettings({ teamLogoPos: e.target.value })}>
+                      <option value="header-left">En haut à gauche (à côté du titre)</option>
+                      <option value="header-right">En haut à droite (à côté de l'horloge)</option>
+                      <option value="bottom-left">En bas à gauche (Flottant)</option>
+                      <option value="bottom-center">En bas au centre (Flottant)</option>
+                      <option value="bottom-right">En bas à droite (Flottant)</option>
+                    </select>
+                  </div>
+                  {settings?.teamLogo && <button onClick={() => updateSettings({ teamLogo: null })} className="text-red-500 hover:text-red-400 p-2"><Trash2 size={20} /></button>}
+                </div>
+              </div>
+
+              <div className="md:col-span-2 mt-4 border-t border-zinc-800 pt-6">
+                <label className="block text-sm font-bold text-red-500 mb-2">Image d'attente TV (Veille)</label>
+                <div className="flex flex-wrap gap-4 items-center bg-black p-4 rounded border border-zinc-800">
+                  {settings?.idlePhoto && <img src={settings.idlePhoto} alt="Idle" className="h-20 sm:h-24 object-contain bg-zinc-900 rounded" />}
+                  <div className="flex flex-col gap-2 flex-1 min-w-[200px]">
+                    <input type="file" accept="image/*" onChange={(e) => handleSettingPhotoSelect(e, 'idlePhoto')} className="text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700 cursor-pointer" />
+                  </div>
+                  {settings?.idlePhoto && <button onClick={() => updateSettings({ idlePhoto: null })} className="text-red-500 hover:text-red-400 p-2"><Trash2 size={20} /></button>}
+                </div>
+              </div>
+
+              <div className="md:col-span-2 mt-2 border-t border-zinc-800 pt-6">
+                <label className="block text-sm font-bold text-red-500 mb-2">Bandeau Sponsors</label>
+                <div className="space-y-2 mb-4">
+                  {(settings?.sponsors || []).map(sponsor => (
+                    <div key={sponsor.id} className="flex flex-wrap gap-4 items-center bg-black p-4 rounded border border-zinc-800">
+                      <img src={sponsor.image} alt="Sponsor" className="h-14 sm:h-16 object-contain bg-zinc-900 rounded px-2" />
+                      <button onClick={() => deleteSponsor(sponsor.id)} className="text-red-500 hover:text-red-400 p-2 ml-auto"><Trash2 size={20} /></button>
+                    </div>
+                  ))}
+                </div>
+                <div className="bg-black p-4 rounded border border-zinc-800 border-dashed flex items-center justify-center hover:bg-zinc-900 transition-colors">
+                  <label className="cursor-pointer text-zinc-400 font-bold flex items-center gap-2 hover:text-white w-full h-full justify-center text-xs sm:text-sm">
+                    <Plus size={20} /> AJOUTER UN SPONSOR
+                    <input type="file" accept="image/*" onChange={handleAddSponsor} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 mt-4 border-t border-zinc-800 pt-6">
+                <label className="block text-sm font-bold text-red-500 mb-2">Personnalisation Checklist</label>
+                <div className="space-y-2">
+                  {checklistPoints.map((point, idx) => (
+                    <div key={idx} className="flex flex-col md:flex-row gap-2 items-center bg-black p-3 rounded border border-zinc-800">
+                      <div className="flex items-center gap-2 w-full md:flex-1">
+                        <select
+                          value={idx}
+                          onChange={(e) => moveChecklistPointTo(idx, Number(e.target.value))}
+                          className="text-xs font-black italic text-red-500 bg-zinc-900 border border-zinc-700 px-2 py-2 rounded cursor-pointer focus:border-red-500 focus:outline-none"
+                          title="Choisir directement la position"
+                        >
+                          {checklistPoints.map((_, posIdx) => (
+                            <option key={posIdx} value={posIdx}>#{posIdx + 1}</option>
+                          ))}
+                        </select>
+                        <input value={point.label} onChange={(e) => { const newChecklist = [...checklistPoints]; newChecklist[idx] = { ...newChecklist[idx], label: e.target.value }; updateSettings({ checklist: newChecklist }); }} className="flex-1 w-full bg-zinc-900 border border-zinc-700 p-2 rounded text-white text-sm focus:border-red-500 focus:outline-none" placeholder="Nom du contrôle" />
+                      </div>
+                      <div className="flex w-full md:w-auto gap-2 items-center">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveChecklistPointTo(idx, idx - 1)}
+                          className={`p-2 rounded border transition-colors ${idx === 0 ? 'bg-zinc-950 border-zinc-900 text-zinc-700 cursor-not-allowed' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-red-500'}`}
+                          title="Monter d'un cran"
+                        >
+                          <ArrowUp size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === checklistPoints.length - 1}
+                          onClick={() => moveChecklistPointTo(idx, idx + 1)}
+                          className={`p-2 rounded border transition-colors ${idx === checklistPoints.length - 1 ? 'bg-zinc-950 border-zinc-900 text-zinc-700 cursor-not-allowed' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:border-red-500'}`}
+                          title="Descendre d'un cran"
+                        >
+                          <ArrowDown size={18} />
+                        </button>
+                        <select value={point.type || 'binary'} onChange={(e) => { const newChecklist = [...checklistPoints]; newChecklist[idx] = { ...newChecklist[idx], type: e.target.value }; updateSettings({ checklist: newChecklist }); }} className="bg-zinc-900 border border-zinc-700 p-2 rounded text-white text-xs sm:text-sm focus:border-red-500 focus:outline-none flex-1 md:w-48">
+                          <option value="binary">Conforme / Anomalie</option>
+                          <option value="text">Champ Libre (Texte)</option>
+                        </select>
+                        <button onClick={() => { const newChecklist = checklistPoints.filter((_, i) => i !== idx); updateSettings({ checklist: newChecklist }); }} className="text-red-500 hover:text-red-400 p-2 bg-zinc-900 rounded border border-zinc-700" title="Supprimer"><Trash2 size={18} /></button>
+                      </div>
+                    </div>
+                  ))}
+                  <button onClick={() => { updateSettings({ checklist: [...checklistPoints, { label: 'Nouveau contrôle', type: 'binary' }] }); }} className="flex items-center gap-2 text-zinc-400 hover:text-white mt-2 font-bold text-xs sm:text-sm bg-zinc-900 border border-zinc-800 px-4 py-3 rounded-lg w-full justify-center transition-colors">
+                    <Plus size={16} /> AJOUTER UN POINT DE CONTRÔLE
+                  </button>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 mt-2 border-t border-zinc-800 pt-6">
+                <label className="block text-sm font-bold text-red-500 mb-2">Champs Setup Perso (1 par ligne)</label>
+                <textarea className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none min-h-[100px] text-sm" defaultValue={customSetupFields.join('\n')} onBlur={e => updateSettings({ customSetupFields: e.target.value.split('\n').filter(line => line.trim() !== '') })} />
+              </div>
+
+              <div className="md:col-span-2 mt-2 border-t border-zinc-800 pt-6">
+                <label className="block text-sm font-bold text-red-500 mb-2">Noms Sessions (1 par ligne)</label>
+                <textarea className="w-full bg-black border border-zinc-800 p-3 rounded focus:border-red-500 focus:outline-none min-h-[100px] text-sm" defaultValue={sessionNames.join('\n')} onBlur={e => updateSettings({ sessionNames: e.target.value.split('\n').filter(line => line.trim() !== '') })} />
+              </div>
+
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {cropRequest && (
+        <ImageCropperModal
+          src={cropRequest.src}
+          onCrop={cropRequest.onCrop}
+          onCancel={() => setCropRequest(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+const ManagerView = ({ cars, updateCar }) => {
+  const [selectedCarId, setSelectedCarId] = useState(null);
+  const [observation, setObservation] = useState('');
+
+  const selectedCar = cars.find(c => c.id === selectedCarId);
+  const [localTargets, setLocalTargets] = useState({ coldFL: '', coldFR: '', coldRL: '', coldRR: '', hotFL: '', hotFR: '', hotRL: '', hotRR: '' });
+
+  const handleSelectCar = (car) => {
+    setSelectedCarId(car.id);
+    setObservation(car.managerObservation || '');
+    setLocalTargets(car.targetPressures || { coldFL: '', coldFR: '', coldRL: '', coldRR: '', hotFL: '', hotFR: '', hotRL: '', hotRR: '' });
+  };
+
+  const handleSaveObservation = () => {
+    updateCar(selectedCarId, {
+      managerObservation: observation,
+      managerObservationRead: false
+    });
+    setSelectedCarId(null);
+    setObservation('');
+  };
+
+  const handleSavePressures = () => {
+    updateCar(selectedCarId, {
+      targetPressures: localTargets
+    });
+    alert("Pressions cibles enregistrées !");
+  };
+
+  const handleClearObservation = () => {
+    updateCar(selectedCarId, {
+      managerObservation: '',
+      managerObservationRead: true
+    });
+    setSelectedCarId(null);
+    setObservation('');
+  };
+
+  if (selectedCar) {
+    return (
+      <div className="min-h-screen bg-zinc-950/75 backdrop-blur-[2px] text-white p-4 sm:p-6 pb-24 max-w-3xl mx-auto relative z-10">
+        <div className="flex justify-between items-center gap-2 mb-6 sm:mb-8 border-b border-zinc-800 pb-4">
+          <h1 className="text-xl sm:text-3xl font-black italic text-blue-500 flex items-center gap-2 sm:gap-3">
+            <MessageSquare size={24} className="sm:w-8 sm:h-8 flex-shrink-0" /> TEAM MANAGER
+          </h1>
+          <button onClick={() => setSelectedCarId(null)} className="px-3 sm:px-4 py-2 bg-zinc-800 text-white rounded font-bold text-xs sm:text-sm flex-shrink-0">Retour</button>
+        </div>
+
+        <Card className="p-4 sm:p-6 border-t-4 border-blue-500 mb-6">
+          <div className="flex items-center gap-3 sm:gap-4 mb-6">
+            <div className="text-2xl sm:text-3xl font-black text-white bg-blue-600 px-3 sm:px-4 py-1.5 sm:py-2 rounded transform -skew-x-12 flex-shrink-0">#{selectedCar.carNumber}</div>
+            <div className="min-w-0">
+              <div className="font-bold text-base sm:text-xl truncate">{[selectedCar.driverName, selectedCar.driverName2, selectedCar.driverName3].filter(Boolean).join(' / ')}</div>
+              <div className="text-zinc-400 text-xs sm:text-base truncate">{selectedCar.model}</div>
+            </div>
+          </div>
+
+          <div className="mb-6">
+            <label className="block text-xs sm:text-sm font-bold text-blue-400 mb-2 uppercase tracking-wider">Observations / Travaux à prévoir (Retour Pilote)</label>
+            <textarea
+              className="w-full bg-black border border-zinc-700 rounded-lg p-3.5 sm:p-4 text-white focus:border-blue-500 focus:outline-none min-h-[160px] sm:min-h-[200px] text-sm sm:text-lg"
+              placeholder="Ex: J'ai fait un bac à sable au virage 4..."
+              value={observation}
+              onChange={(e) => setObservation(e.target.value)}
+            />
+          </div>
+
+          <div className="flex gap-3 sm:gap-4 flex-col sm:flex-row">
+            <Button className="flex-1 py-3.5 sm:py-4 bg-blue-600 hover:bg-blue-500 text-sm sm:text-lg shadow-[0_0_20px_rgba(37,99,235,0.4)]" onClick={handleSaveObservation}>
+              ENVOYER L'ALERTE AUX MÉCANICIENS
+            </Button>
+            {selectedCar.managerObservation && (
+              <button onClick={handleClearObservation} className="w-full sm:w-auto px-6 py-3.5 sm:py-4 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg font-black italic tracking-wider transition-colors border border-zinc-700 text-sm sm:text-base">
+                EFFACER L'ALERTE
+              </button>
+            )}
+          </div>
+        </Card>
+
+        <Card className="p-4 sm:p-6 border-t-4 border-orange-500">
+          <h2 className="text-lg sm:text-xl font-bold text-orange-400 mb-4 uppercase tracking-wider">Cibles de Pressions (Pour le Mécanicien)</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div>
+              <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1">Cible Froid AVG</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.coldFL} onChange={e => setLocalTargets({ ...localTargets, coldFL: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1">Cible Froid AVD</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.coldFR} onChange={e => setLocalTargets({ ...localTargets, coldFR: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1">Cible Froid ARG</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.coldRL} onChange={e => setLocalTargets({ ...localTargets, coldRL: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 uppercase font-bold mb-1">Cible Froid ARD</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.coldRR} onChange={e => setLocalTargets({ ...localTargets, coldRR: e.target.value })} />
+            </div>
+
+            <div>
+              <label className="block text-[10px] text-orange-400 uppercase font-bold mb-1">Cible Chaud AVG</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.hotFL} onChange={e => setLocalTargets({ ...localTargets, hotFL: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[10px] text-orange-400 uppercase font-bold mb-1">Cible Chaud AVD</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.hotFR} onChange={e => setLocalTargets({ ...localTargets, hotFR: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[10px] text-orange-400 uppercase font-bold mb-1">Cible Chaud ARG</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.hotRL} onChange={e => setLocalTargets({ ...localTargets, hotRL: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[10px] text-orange-400 uppercase font-bold mb-1">Cible Chaud ARD</label>
+              <input type="text" className="w-full bg-black border border-zinc-700 rounded p-2.5 text-white focus:outline-none" value={localTargets.hotRR} onChange={e => setLocalTargets({ ...localTargets, hotRR: e.target.value })} />
+            </div>
+          </div>
+          <Button className="mt-4 w-full py-3.5 bg-orange-600 hover:bg-orange-500 text-sm sm:text-base" onClick={handleSavePressures}>SAUVEGARDER LES CIBLES</Button>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-950/75 backdrop-blur-[2px] text-white p-4 sm:p-6 pb-24 max-w-3xl mx-auto relative z-10">
+      <div className="flex items-center gap-3 mb-6 sm:mb-8 border-b border-zinc-800 pb-4">
+        <MessageSquare size={26} className="sm:w-8 sm:h-8 text-blue-500 flex-shrink-0" />
+        <h1 className="text-2xl sm:text-3xl font-black italic text-blue-500">TEAM MANAGER</h1>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:gap-4">
+        {cars.map(car => (
+          <Card key={car.id} className="p-3.5 sm:p-4 flex justify-between items-center gap-2 cursor-pointer hover:border-blue-500 transition-colors" onClick={() => handleSelectCar(car)}>
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div className="bg-zinc-800 text-white font-black italic text-xl sm:text-2xl px-3 sm:px-4 py-1.5 sm:py-2 rounded transform -skew-x-12 flex-shrink-0">#{car.carNumber}</div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm sm:text-lg truncate">{[car.driverName, car.driverName2, car.driverName3].filter(Boolean).join(' / ')}</div>
+                <div className="text-xs sm:text-sm text-zinc-400 truncate">{car.model}</div>
+              </div>
+            </div>
+            {car.managerObservation && (
+              <div className={`px-2.5 py-1 rounded font-bold text-[11px] sm:text-xs uppercase tracking-wider whitespace-nowrap flex-shrink-0 ${car.managerObservationRead ? 'bg-green-900/50 text-green-400 border border-green-800' : 'bg-yellow-500 text-black shadow-[0_0_10px_rgba(234,179,8,0.5)] animate-pulse'}`}>
+                {car.managerObservationRead ? 'Consigne Lue' : 'En attente'}
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// --- MAIN APP COMPONENT ---
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === 'undefined') return 'tv';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('kiosk') === 'true' || params.get('tv_mode') === 'pilote' || params.get('tv_mode') === 'meca') {
+      return 'tv';
+    }
+    if (params.get('mechanic') === 'true' || params.get('nfc_car_id')) {
+      return 'mechanic';
+    }
+    return 'tv';
+  });
+  const [isMechanicPortalMode, setIsMechanicPortalMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('kiosk') === 'true' || params.get('tv_mode') === 'pilote' || params.get('tv_mode') === 'meca') {
+      return false;
+    }
+    return params.get('mechanic') === 'true';
+  });
+  const [cars, setCars] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [mechanics, setMechanics] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [loading, setLoading] = useState(true);
+
+  const [authMechanic, setAuthMechanic] = useState(null);
+
+  const [initialTvMode, setInitialTvMode] = useState(() => {
+    if (typeof window === 'undefined') return 'pilote';
+    const paramMode = new URLSearchParams(window.location.search).get('tv_mode');
+    if (paramMode === 'pilote' || paramMode === 'meca') {
+      try {
+        localStorage.setItem('kiosk_tv_mode', paramMode);
+      } catch {
+        // Ignorer si le stockage local est bloqué
+      }
+      return paramMode;
+    }
+    try {
+      const savedMode = localStorage.getItem('kiosk_tv_mode');
+      return savedMode === 'meca' ? 'meca' : 'pilote';
+    } catch {
+      return 'pilote';
+    }
+  });
+
+  const [isKioskMode, setIsKioskMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    const paramKiosk = params.get('kiosk') === 'true';
+    const paramMode = params.get('tv_mode');
+    const hasTvModeParam = paramMode === 'pilote' || paramMode === 'meca';
+    try {
+      if (paramKiosk || hasTvModeParam) {
+        localStorage.setItem('kiosk_mode', 'true');
+        return true;
+      }
+      return localStorage.getItem('kiosk_mode') === 'true';
+    } catch {
+      return paramKiosk || hasTvModeParam;
+    }
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramKiosk = params.get('kiosk') === 'true';
+    const paramMode = params.get('tv_mode');
+    const hasTvModeParam = paramMode === 'pilote' || paramMode === 'meca';
+    const paramMechanic = params.get('mechanic') === 'true';
+
+    if (hasTvModeParam) {
+      setInitialTvMode(paramMode);
+      try {
+        localStorage.setItem('kiosk_tv_mode', paramMode);
+      } catch {
+        // Ignorer si le stockage local est bloqué
+      }
+    }
+
+    if (paramKiosk || hasTvModeParam) {
+      setIsKioskMode(true);
+      setIsMechanicPortalMode(false);
+      setActiveTab('tv');
+      try {
+        localStorage.setItem('kiosk_mode', 'true');
+      } catch {
+        // Ignorer si le stockage local est bloqué sur le navigateur TV
+      }
+    } else if (paramMechanic) {
+      setIsMechanicPortalMode(true);
+      setActiveTab('mechanic');
+    }
+  }, []);
+
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        const customToken = import.meta.env.VITE_INITIAL_AUTH_TOKEN;
+        if (customToken) {
+          const userCredential = await signInWithCustomToken(auth, customToken);
+          setUser(userCredential.user);
+        } else {
+          const userCredential = await signInAnonymously(auth);
+          setUser(userCredential.user);
+        }
+      } catch (error) {
+        console.error("Auth error:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    initAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!user || !db) return;
+
+    const carsRef = collection(db, 'artifacts', appId, 'public', 'data', 'cars');
+    const schedulesRef = collection(db, 'artifacts', appId, 'public', 'data', 'schedules');
+    const mechanicsRef = collection(db, 'artifacts', appId, 'public', 'data', 'mechanics');
+    const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global');
+
+    const unsubCars = onSnapshot(carsRef, (snap) => {
+      setCars(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    }, err => console.error(err));
+
+    const unsubSchedules = onSnapshot(schedulesRef, (snap) => {
+      setSchedules(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
+        const timeA = a.preGridTime ? new Date(a.preGridTime).getTime() : (a.trackTime ? new Date(a.trackTime).getTime() : (a.createdAt || 0));
+        const timeB = b.preGridTime ? new Date(b.preGridTime).getTime() : (b.trackTime ? new Date(b.trackTime).getTime() : (b.createdAt || 0));
+        return timeA - timeB;
+      }));
+    }, err => console.error(err));
+
+    const unsubMechanics = onSnapshot(mechanicsRef, (snap) => {
+      setMechanics(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    }, err => console.error(err));
+
+    const unsubSettings = onSnapshot(settingsRef, (docSnap) => {
+      if (docSnap.exists()) setSettings(docSnap.data());
+    }, err => console.error(err));
+
+    return () => { unsubCars(); unsubSchedules(); unsubMechanics(); unsubSettings(); };
+  }, [user]);
+
+  const customSetupFields = settings.customSetupFields || DEFAULT_SETUP_FIELDS;
+
+  const rawChecklist = settings.checklist && Array.isArray(settings.checklist) && settings.checklist.length > 0 ? settings.checklist : DEFAULT_CHECKLIST;
+  const checklistPoints = rawChecklist.map(p => typeof p === 'string' ? { label: p, type: 'binary' } : p);
+
+  const sessionNames = settings.sessionNames && Array.isArray(settings.sessionNames) && settings.sessionNames.length > 0 ? settings.sessionNames : DEFAULT_SESSION_NAMES;
+
+  const addCar = async (carData) => { await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'cars'), carData); };
+  const deleteCar = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cars', id)); };
+  const updateCar = async (id, data) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cars', id), data); };
+
+  const addSchedule = async (scheduleData) => {
+    const docRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'schedules'), {
+      ...scheduleData, techStatus: 'red', checklist: Array(checklistPoints.length).fill('pending'), createdAt: Date.now()
+    });
+    return docRef.id;
+  };
+  const deleteSchedule = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id)); };
+  const updateSchedule = async (id, data) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id), data); };
+
+  const addMechanic = async (data) => { await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mechanics'), data); };
+  const deleteMechanic = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mechanics', id)); };
+  const updateMechanic = async (id, data) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mechanics', id), data); };
+  const updateSettings = async (newData) => { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), newData, { merge: true }); };
+
+  if (loading) return <div className="min-h-screen bg-black text-red-600 flex items-center justify-center font-black italic text-2xl sm:text-4xl animate-pulse">SM RACING...</div>;
+
+  const hideBottomBar = isKioskMode || (isMechanicPortalMode && !authMechanic);
+  const bgImageUrl = `${import.meta.env.BASE_URL}SMRacing_Cadre_Annonce.png`;
+
+  return (
+    <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen w-screen text-white flex flex-col overflow-hidden relative">
+      {/* Fond d'écran fixe SM Racing */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-45"
+        style={{ backgroundImage: `url("${bgImageUrl}")` }}
+      />
+      {/* Voile sombre pour préserver la lisibilité du texte blanc */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-black/65 via-black/75 to-black/85"
+      />
+
+      <div className={`flex-1 relative z-10 min-h-0 ${activeTab === 'tv' ? 'overflow-y-auto md:overflow-hidden' : 'overflow-y-auto'}`}>
+        {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} initialTvMode={initialTvMode} />}
+        {activeTab === 'mechanic' && <MechanicView cars={cars} schedules={schedules} mechanics={mechanics} updateSchedule={updateSchedule} addSchedule={addSchedule} updateCar={updateCar} checklistPoints={checklistPoints} customSetupFields={customSetupFields} authMechanic={authMechanic} setAuthMechanic={setAuthMechanic} settings={settings} />}
+        {activeTab === 'manager' && <ManagerView cars={cars} updateCar={updateCar} />}
+        {activeTab === 'admin' && <AdminView cars={cars} schedules={schedules} mechanics={mechanics} settings={settings} addCar={addCar} deleteCar={deleteCar} updateCar={updateCar} addSchedule={addSchedule} updateSchedule={updateSchedule} deleteSchedule={deleteSchedule} addMechanic={addMechanic} updateMechanic={updateMechanic} deleteMechanic={deleteMechanic} updateSettings={updateSettings} checklistPoints={checklistPoints} customSetupFields={customSetupFields} sessionNames={sessionNames} />}
+      </div>
+
+      {!hideBottomBar && (
+        <div className="bg-zinc-950 border-t-2 border-red-900/50 p-2 sm:p-3 flex justify-center gap-1.5 sm:gap-2 z-50 fixed bottom-0 left-0 right-0 shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
+          <button onClick={() => setActiveTab('tv')} className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${activeTab === 'tv' ? 'bg-red-600 text-white shadow-lg transform -translate-y-0.5 sm:-translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Monitor size={18} /> <span className="hidden md:inline">TV Monitor</span></button>
+          <button onClick={() => setActiveTab('mechanic')} className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${activeTab === 'mechanic' ? 'bg-red-600 text-white shadow-lg transform -translate-y-0.5 sm:-translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Wrench size={18} /> <span className="hidden md:inline">Outil Mécanicien</span></button>
+          {!authMechanic && (
+            <>
+              <button onClick={() => setActiveTab('manager')} className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${activeTab === 'manager' ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)] transform -translate-y-0.5 sm:-translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><MessageSquare size={18} /> <span className="hidden md:inline">Team Manager</span></button>
+              <button onClick={() => setActiveTab('admin')} className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-bold transition-all ${activeTab === 'admin' ? 'bg-red-600 text-white shadow-lg transform -translate-y-0.5 sm:-translate-y-1' : 'text-zinc-400 hover:bg-zinc-800'}`}><Settings size={18} /> <span className="hidden md:inline">Administration</span></button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
