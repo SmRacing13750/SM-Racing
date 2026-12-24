@@ -276,11 +276,11 @@ const TVMonitorView = ({ schedules, cars, settings, checklistPoints, authMechani
   const tvFont = settings?.tvFont || "'Inter', sans-serif";
 
   const bgStyle = {
-    backgroundColor: 'transparent',
+    backgroundColor: '#050505',
     fontFamily: tvFont,
     backgroundImage: settings?.bgStyle === 'clean'
       ? 'none'
-      : `repeating-linear-gradient(45deg, rgba(17,17,17,0.35) 25%, transparent 25%, transparent 75%, rgba(17,17,17,0.35) 75%, rgba(17,17,17,0.35)), repeating-linear-gradient(45deg, rgba(17,17,17,0.35) 25%, rgba(5,5,5,0.25) 25%, rgba(5,5,5,0.25) 75%, rgba(17,17,17,0.35) 75%, rgba(17,17,17,0.35))`,
+      : `repeating-linear-gradient(45deg, #111 25%, transparent 25%, transparent 75%, #111 75%, #111), repeating-linear-gradient(45deg, #111 25%, #050505 25%, #050505 75%, #111 75%, #111)`,
     backgroundPosition: '0 0, 10px 10px',
     backgroundSize: '20px 20px'
   };
@@ -960,7 +960,7 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
 
   if (!authMechanic) {
     return (
-      <div className="min-h-screen bg-black/75 backdrop-blur-[2px] text-white p-4 sm:p-6 flex flex-col items-center justify-center relative z-10 pb-24">
+      <div className="min-h-screen bg-black text-white p-4 sm:p-6 flex flex-col items-center justify-center relative z-10 pb-24">
         <div className="bg-zinc-900 p-6 sm:p-8 rounded-2xl border border-zinc-800 shadow-2xl w-full max-w-sm text-center">
           <Wrench className="w-14 h-14 sm:w-16 sm:h-16 text-red-600 mx-auto mb-4" />
           <h2 className="text-2xl sm:text-3xl font-black italic tracking-wider mb-2">IDENTIFICATION</h2>
@@ -986,7 +986,7 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
 
   if (currentSchedule) {
     return (
-      <div className="min-h-screen bg-black/75 backdrop-blur-[2px] text-white pb-24">
+      <div className="min-h-screen bg-black text-white pb-24">
         <div className="sticky top-0 bg-zinc-900 border-b border-zinc-800 p-3 sm:p-4 flex justify-between items-center gap-2 z-40 shadow-xl">
           <button onClick={handleQuitCar} className="px-3 sm:px-4 py-2 bg-zinc-800 text-white rounded font-bold active:bg-zinc-700 text-sm flex-shrink-0">Retour</button>
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -1406,7 +1406,7 @@ const MechanicView = ({ schedules, cars, updateSchedule, addSchedule, updateCar,
   });
 
   return (
-    <div className="min-h-screen bg-black/75 backdrop-blur-[2px] text-white p-3 sm:p-4 relative z-10 pb-24">
+    <div className="min-h-screen bg-black text-white p-3 sm:p-4 relative z-10 pb-24">
 
       {cars.some(car => car.managerObservation && !car.managerObservationRead && allowedCars.some(ac => ac.id === car.id)) && (
         <div className="fixed top-16 sm:top-20 left-3 sm:left-4 right-3 sm:right-4 z-50 pointer-events-none">
@@ -1513,7 +1513,7 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
 
   if (adminsExist && !adminAuth) {
     return (
-      <div className="min-h-screen bg-black/75 backdrop-blur-[2px] text-white p-4 sm:p-6 flex flex-col items-center justify-center relative z-10 pb-24">
+      <div className="min-h-screen bg-black text-white p-4 sm:p-6 flex flex-col items-center justify-center relative z-10 pb-24">
         <div className="bg-zinc-900 p-6 sm:p-8 rounded-2xl border border-zinc-800 shadow-2xl w-full max-w-sm text-center">
           <Lock className="w-14 h-14 sm:w-16 sm:h-16 text-red-600 mx-auto mb-4" />
           <h2 className="text-2xl sm:text-3xl font-black italic tracking-wider mb-2">VERROUILLÉ</h2>
@@ -1846,7 +1846,7 @@ const AdminView = ({ cars, schedules, mechanics, settings, addCar, deleteCar, up
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950/75 backdrop-blur-[2px] text-white p-4 sm:p-6 pb-24 max-w-5xl mx-auto relative z-10">
+    <div className="min-h-screen bg-zinc-950 text-white p-4 sm:p-6 pb-24 max-w-5xl mx-auto relative z-10">
 
       {deleteConfirmId && (
         <div className="fixed inset-0 bg-black/95 z-[200] flex flex-col items-center justify-center p-4">
@@ -2535,7 +2535,7 @@ const ManagerView = ({ cars, updateCar }) => {
 
   if (selectedCar) {
     return (
-      <div className="min-h-screen bg-zinc-950/75 backdrop-blur-[2px] text-white p-4 sm:p-6 pb-24 max-w-3xl mx-auto relative z-10">
+      <div className="min-h-screen bg-zinc-950 text-white p-4 sm:p-6 pb-24 max-w-3xl mx-auto relative z-10">
         <div className="flex justify-between items-center gap-2 mb-6 sm:mb-8 border-b border-zinc-800 pb-4">
           <h1 className="text-xl sm:text-3xl font-black italic text-blue-500 flex items-center gap-2 sm:gap-3">
             <MessageSquare size={24} className="sm:w-8 sm:h-8 flex-shrink-0" /> TEAM MANAGER
@@ -2618,7 +2618,7 @@ const ManagerView = ({ cars, updateCar }) => {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950/75 backdrop-blur-[2px] text-white p-4 sm:p-6 pb-24 max-w-3xl mx-auto relative z-10">
+    <div className="min-h-screen bg-zinc-950 text-white p-4 sm:p-6 pb-24 max-w-3xl mx-auto relative z-10">
       <div className="flex items-center gap-3 mb-6 sm:mb-8 border-b border-zinc-800 pb-4">
         <MessageSquare size={26} className="sm:w-8 sm:h-8 text-blue-500 flex-shrink-0" />
         <h1 className="text-2xl sm:text-3xl font-black italic text-blue-500">TEAM MANAGER</h1>
@@ -2823,23 +2823,10 @@ export default function App() {
   if (loading) return <div className="min-h-screen bg-black text-red-600 flex items-center justify-center font-black italic text-2xl sm:text-4xl animate-pulse">SM RACING...</div>;
 
   const hideBottomBar = isKioskMode || (isMechanicPortalMode && !authMechanic);
-  const bgImageUrl = `${import.meta.env.BASE_URL}SMRacing_Cadre_Annonce.png`;
 
   return (
-    <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen w-screen text-white flex flex-col overflow-hidden relative">
-      {/* Fond d'écran fixe SM Racing */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-45"
-        style={{ backgroundImage: `url("${bgImageUrl}")` }}
-      />
-      {/* Voile sombre pour préserver la lisibilité du texte blanc */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-black/65 via-black/75 to-black/85"
-      />
-
-      <div className={`flex-1 relative z-10 min-h-0 ${activeTab === 'tv' ? 'overflow-y-auto md:overflow-hidden' : 'overflow-y-auto'}`}>
+    <div className="font-sans selection:bg-red-600 selection:text-white bg-black h-screen w-screen text-white flex flex-col overflow-hidden">
+      <div className={`flex-1 relative min-h-0 ${activeTab === 'tv' ? 'overflow-y-auto md:overflow-hidden' : 'overflow-y-auto'}`}>
         {activeTab === 'tv' && <TVMonitorView cars={cars} schedules={schedules} settings={settings} checklistPoints={checklistPoints} authMechanic={authMechanic} isKioskMode={isKioskMode} initialTvMode={initialTvMode} />}
         {activeTab === 'mechanic' && <MechanicView cars={cars} schedules={schedules} mechanics={mechanics} updateSchedule={updateSchedule} addSchedule={addSchedule} updateCar={updateCar} checklistPoints={checklistPoints} customSetupFields={customSetupFields} authMechanic={authMechanic} setAuthMechanic={setAuthMechanic} settings={settings} />}
         {activeTab === 'manager' && <ManagerView cars={cars} updateCar={updateCar} />}
